@@ -1,8 +1,6 @@
 package user
 
-import (
-	"time"
-)
+import "time"
 
 type (
 	UserStatus struct {
@@ -52,75 +50,72 @@ type (
 		RefreshToken string    `json:"refresh_token"`
 	}
 
-	Users struct {
-		Nama          string `json:"nama"`
-		ReqStatus     string `json:"req_status"`
-		NotifStatus   string `json:"notif_status"`
-		DelStatus     string `json:"del_status"`
-		CreatePc      string `json:"create_pc"`
-		CreateUser    string `json:"create_user"`
-		Email         string `json:"email"`
-		Nik           string `json:"nik"`
-		NoHp          string `json:"no_hp"`
-		KodeModul     string `json:"kode_modul"`
-		UserStatus    string `json:"user_status"`
-		UserId        string `json:"user_id"`
-		Password      string `json:"password"`
-		ActivatedCode string `json:"activated_code"`
-
-		// Kemploye
-		Filephoto    string    `json:"photo"`
-		Tglmasuk     time.Time `json:"tglMasuk"`
-		Jeniskelamin string    `json:"jenisKelamin"`
-		Tgllahir     time.Time `json:"tglLahir"`
-		Tempatlahir  string    `json:"tempatLahir"`
-		Hp           string    `json:"hp"`
-		Status       string    `json:"statusKawin"`
-		Usia         int       `json:"usia"`
-		Alamat       string    `json:"alamat"`
-		Agama        string    `json:"agama"`
-		Kota         string    `json:"kota"`
+	UserModel struct {
+		UidUser     string `json:"id_user"`
+		Nik         string `json:"nik"`
+		Password    string `json:"password"`
+		IdDevice    string `json:"id_device"`
+		NamaDevice  string `json:"nama_device"`
+		TokenDevice string `json:"token_device"`
 	}
 
-	DataUsers struct {
-		ReqStatus     string `json:"req_status" bson:"req_status"`
-		NotifStatus   string `json:"notif_status" bson:"notif_status"`
-		DelStatus     string `json:"del_status" bson:"del_status"`
-		CreatePc      string `json:"create_pc" bson:"create_pc"`
-		CreateUser    string `json:"create_user" bson:"create_user"`
-		Email         string `json:"email" bson:"email"`
-		Nik           string `json:"nik" bson:"nik"`
-		NoHp          string `json:"no_hp" bson:"no_hp"`
-		KodeModul     string `json:"kode_modul" bson:"kode_modul"`
-		UserStatus    string `json:"user_status" bson:"user_status"`
-		UserId        string `json:"user_id" bson:"user_id"`
-		Password      string `json:"password" bson:"password"`
-		ActivatedCode string `json:"activated_code" bson:"activated_code"`
+	Users struct {
+		IdUser   int    `json:"id"`
+		Nik      string `json:"nik"`
+		Password string `json:"password"`
+		Status   string `json:"status"`
+		IsActive string `json:"isActive"`
+		Norm     string `json:"norm"`
+		Alamat   int    `json:"alamat"`
 	}
 
 	Kemploye struct {
-		Ktp            string `json:"nik" bson:"ktp"`
-		Idk            string `json:"idKaryawan" bson:"idk"`
-		Hp             string `json:"hp" bson:"hp"`
-		AlamatSekarang string `json:"alamat" bson:"alamat"`
-		Filephoto      string `json:"photo" bson:"photo"`
-		Bagian         string `json:"bagian" bson:"bagian"`
-		Nama           string `json:"nama" bson:"nama"`
-		Jeniskelamin   string `json:"jenisKelamin" bson:"jenisKelamin"`
-		Tgllahir       string `json:"tglLahir" bson:"tglLahir"`
-		Tempatlahir    string `json:"tempatLahir" bson:"tempatLahir"`
-		Kota           string `json:"kota" bson:"kota"`
-		Usia           string `json:"usia" bson:"usia"`
-		Agama          string `json:"agama" bson:"agama"`
-		Status         string `json:"statusKawin" bson:"statusKawin"`
-		Email          string `json:"email" bson:"email"`
-		Tglmasuk       string `json:"tgl_masuk" bson:"tgl_masuk"`
+		Ktp            string `json:"nik"`
+		Hp             string `json:"hp"`
+		AlamatSekarang string `json:"alamat"`
+		Filephoto      string `json:"photo"`
+		Bagian         string `json:"bagian"`
+		Nama           string `json:"nama"`
+		Jeniskelamin   string `json:"jenisKelamin"`
+		Tgllahir       string `json:"tglLahir"`
+		Tempatlahir    string `json:"tempatLahir"`
+		Kota           string `json:"kota"`
+		Usia           string `json:"usia"`
+		Agama          string `json:"agama"`
+		Status         string `json:"statusKawin"`
+		Email          string `json:"email"`
+		Shift          string `json:"shift"`
+		Token          string `json:"token"`
+		RefreshToken   string `json:"refresh_token"`
+	}
+
+	KemployModel struct {
+		Ktp            string `json:"nik"`
+		Hp             string `json:"hp"`
+		AlamatSekarang string `json:"alamat"`
+		Filephoto      string `json:"photo"`
+		Bagian         string `json:"bagian"`
+		Nama           string `json:"nama"`
+		Jeniskelamin   string `json:"jenisKelamin"`
+		Tgllahir       string `json:"tglLahir"`
+		Tempatlahir    string `json:"tempatLahir"`
+		Kota           string `json:"kota"`
+		Usia           string `json:"usia"`
+		Agama          string `json:"agama"`
+		Status         string `json:"statusKawin"`
+		Email          string `json:"email"`
+	}
+
+	KodeOtp struct {
+		Nik     string `json:"nik"`
+		KodeOtp string `json:"kodeOtp"`
+		Exp     int    `json:"exp"`
+		Ket     string `json:"ket"`
 	}
 
 	ApiUser struct {
 		ID         int    `json:"id"`
 		Username   string `json:"username"`
-		Password   string `json:"password"`
 		Ket        string `json:"ket"`
 		Nama       string `json:"nama"`
 		Status     string `json:"status"`
@@ -140,6 +135,32 @@ type (
 		Rw         string `json:"rw"`
 		NamaBagian string `json:"bagian"`
 		Shift      string `json:"shift"`
+	}
+
+	ShiftModel struct {
+		Sift string `json:"shift"`
+	}
+
+	Absensi struct {
+		IdUser    int    `json:"id_user" bson:"id_user"`
+		JamMasuk  string `json:"jam_masuk" bson:"jam_masuk"`
+		JamKeluar string `json:"jam_keluar" bson:"jam_keluar"`
+		Shift     string `json:"shift" bson:"shift"`
+		Tanggal   string `json:"tanggal" bson:"tanggal"`
+	}
+
+	InstansiModel struct {
+		NamaInstansi   string  `json:"nama_instansi"`
+		Alamat         string  `json:"alamat"`
+		Telp           string  `json:"telp"`
+		Lat            float64 `json:"lat"`
+		Long           float64 `json:"long"`
+		P              string  `json:"pagi"`
+		S              string  `json:"sore"`
+		M              string  `json:"malam"`
+		K              string  `json:"kantor"`
+		Biaya          int     `json:"biaya"`
+		ToleransiJarak int     `json:"toleransi_jarak"`
 	}
 
 	User struct {
@@ -172,24 +193,28 @@ type (
 		Alamat  string `json:"alamat"`
 	}
 
+	// Table OTP
 	OTPUser struct {
-		IdOtp   int    `json:"id_otp"`
-		Email   string `json:"email"`
+		UidOtp  string `json:"uid_otp"`
 		KodeOtp string `json:"kode_otp"`
-		Exp     int    `json:"exp"`
+		Nik     string `json:"nik"`
+		Email   string `json:"email"`
 	}
 )
 
 func (ApiUser) TableName() string {
-	return "vicore_api.users"
+	return "vicore_api.user"
 }
 
 func (OTPUser) TableName() string {
-	return "vicore_usr.users_otp"
+	return "vicore_absensi.tb_otp"
+}
+func (UserModel) TableName() string {
+	return "vicore_absensi.tb_user"
 }
 
-func (ApiUser) DebiturModel() string {
-	return "vicore_lib.kdebitur"
+func (Absensi) TableName() string {
+	return "vicore_api.absensi"
 }
 
 func (ProfilePasien) TableName() string {
@@ -197,16 +222,19 @@ func (ProfilePasien) TableName() string {
 }
 
 func (Users) TableName() string {
-	return "vicore_usr.users"
+	return "vicore_api.user"
 }
-
-func (DataUsers) TableName() string {
-	return "vicore_usr.users"
+func (KodeOtp) TableName() string {
+	return "vicore_api.kode_otp"
 }
-
 func (Kemploye) TableName() string {
 	return "vicore_hrd.kemployee"
 }
+
+func (KemployModel) TableName() string {
+	return "vicore_hrd.kemployee"
+}
+
 func (Pasien) TableName() string {
 	return "vicore_his.dprofilpasien"
 }

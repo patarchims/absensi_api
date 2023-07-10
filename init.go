@@ -1,0 +1,100 @@
+package main
+
+import (
+	"absensi_api/config"
+	"fmt"
+	"os"
+
+	handlerAntrian "absensi_api/modules/antrean/handler"
+	mapperAntrian "absensi_api/modules/antrean/mapper"
+	repositoryAntrian "absensi_api/modules/antrean/repository"
+	antrianUseCase "absensi_api/modules/antrean/usecase"
+	handlerDokter "absensi_api/modules/dokter/handler"
+	repositoryDokter "absensi_api/modules/dokter/repository"
+	handlerFarmasi "absensi_api/modules/farmasi/handler"
+	mapperFarmasi "absensi_api/modules/farmasi/mapper"
+	repoFarmasi "absensi_api/modules/farmasi/repository"
+	farmasiUseCase "absensi_api/modules/farmasi/usecase"
+	handlerObrolan "absensi_api/modules/obrolan/handler"
+	repositoryObrolan "absensi_api/modules/obrolan/repository"
+	obrolanUseCase "absensi_api/modules/obrolan/usecase"
+	handlerPelayanan "absensi_api/modules/pelayanan/handler"
+	repositoryPelayanan "absensi_api/modules/pelayanan/repository"
+	handlerRegional "absensi_api/modules/regional/handler"
+	repositoryRegional "absensi_api/modules/regional/repository"
+	handlerUser "absensi_api/modules/user/handler"
+	userMapper "absensi_api/modules/user/mapper"
+	repositoryUser "absensi_api/modules/user/repository"
+	userUseCase "absensi_api/modules/user/usecase"
+	handlerVersion "absensi_api/modules/version/handler"
+	repositoryVersion "absensi_api/modules/version/repository"
+
+	"github.com/joho/godotenv"
+)
+
+type Service struct {
+	UserHandler      *handlerUser.UserHandler
+	VersionHandler   *handlerVersion.VersionHandler
+	DokterHandler    *handlerDokter.DokterHandler
+	PelayananHandler *handlerPelayanan.PelayananHandler
+	RegionalHandler  *handlerRegional.RegionalHandler
+	AntrianHandler   *handlerAntrian.AntrianHandler
+	ObrolanHandler   *handlerObrolan.ObrolanHandler
+	FarmasiHandler   *handlerFarmasi.FarmasiHandler
+}
+
+func RunApplication() {
+	err := godotenv.Load(".env")
+
+	if err != nil {
+		fmt.Println(".env is not loaded properly")
+		os.Exit(1)
+	}
+
+	db := config.InitMysqlDB()
+
+	// NOTE REPOSITORY
+	repoUser := repositoryUser.NewUserRepository(db)
+	repoVersion := repositoryVersion.NewVersionRepository(db)
+	repoDokter := repositoryDokter.NewDokterRepository(db)
+	repoPelayanan := repositoryPelayanan.NewPelayananRepository(db)
+	repoRegional := repositoryRegional.NewRegionalRepository(db)
+	repoAntrian := repositoryAntrian.NewAntrianRepository(db)
+	repoObrolan := repositoryObrolan.ObrolanRepository(db)
+	repoFarmasi := repoFarmasi.NewFarmasiRepository(db)
+
+	// MAPPER
+	um := userMapper.NewUserMapperImple()
+	mapperAntrian := mapperAntrian.NewAntrianMapperImpl()
+	mapperFarmasi := mapperFarmasi.NewAntrianMapperImpl()
+
+	// USECASE
+	uu := userUseCase.NewUserUseCase(repoUser)
+	au := antrianUseCase.NewAntrianUseCase(repoAntrian, mapperAntrian)
+	ou := obrolanUseCase.NewObrolanUseCase(repoObrolan)
+	fu := farmasiUseCase.FarmasiUseCase(repoFarmasi, mapperFarmasi)
+
+	// HANDLER
+	userHandler := handlerUser.UserHandler{UserUseCase: uu, UserMapperImpl: um, UserRepository: repoUser}
+	versionHandler := handlerVersion.VersionHandler{VersionRepo: repoVersion}
+	obrolanHandler := handlerObrolan.ObrolanHandler{ObrolanRepository: repoObrolan, OborolanUseCase: ou, UserRepository: repoUser}
+	dokterHandler := handlerDokter.DokterHandler{DokterRepo: repoDokter}
+	pelayananHandler := handlerPelayanan.PelayananHandler{PelayananRepo: repoPelayanan}
+	regionalHandler := handlerRegional.RegionalHandler{RegionalRepo: repoRegional}
+	antrianHandler := handlerAntrian.AntrianHandler{AntrianUseCase: au, AntrianRepository: repoAntrian, IAntrianMapper: mapperAntrian}
+	farmasiHandler := handlerFarmasi.FarmasiHandler{FarmasiUseCase: fu, FarmasiRepository: repoFarmasi, IFarmasiMapper: mapperFarmasi}
+
+	service := &Service{
+		UserHandler:      &userHandler,
+		VersionHandler:   &versionHandler,
+		DokterHandler:    &dokterHandler,
+		PelayananHandler: &pelayananHandler,
+		RegionalHandler:  &regionalHandler,
+		AntrianHandler:   &antrianHandler,
+		ObrolanHandler:   &obrolanHandler,
+		FarmasiHandler:   &farmasiHandler,
+	}
+
+	// ROUTING APP
+	service.RoutingAndListen()
+}

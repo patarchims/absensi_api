@@ -1,1 +1,27 @@
-# HOSPITAL MANAJEMENT APIB (Aplicatioin Programming Interface)
+# GIT TOKEN
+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
+
+
+
+<!-- SIGN IN -->
+SAAT LOGIN, TENTUKAN APAKAH USER KARYAWAN ATAU PASIEN
+=> JIKA PASIEN  GUNAKAN TABLE dprofilePasien
+=> JIKA KARYAWANAN GUNAKAN TABLE kemployee
+
+
+
+// JIKA STATUS SUDAH DI LAYANI => AKAN BERUBAH MENJADI PROSES. =>proses
+// 
+
+
+// APA PERBEDAAN PASIEN TERSEBUT SUDAH DILAYANI, ATAU SEDANG DI LAYANI,.
+// 
+
+
+
+
+
+TEMPLATE FREE 
+https://onepagelove.com/
+
+KAPAL => https://kapalacct.vincentcore.co.id/ => belum di pasang

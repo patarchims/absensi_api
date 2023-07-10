@@ -5,12 +5,15 @@ import (
 	"absensi_api/helper"
 	"absensi_api/modules/user/dto"
 	"absensi_api/modules/user/entity"
+	"encoding/base64"
 	"fmt"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
+	"golang.org/x/crypto/bcrypt"
 )
 
 type UserHandler struct {
@@ -19,382 +22,1655 @@ type UserHandler struct {
 	UserRepository entity.UserRepository
 }
 
-// @Summary			Login User
-// @Description		Login user
-// @Tags			User
-// @Accept			json
+// @Summary			Get Data Debitur
+// @Description		Endpoint yand digunakan untuk mendapatkan data debitur
+// @Tags			Library
 // @Produce			json
-// @Param			login-user			body		dto.RequestLoginEmailAndPassword		true	"RequestLoginEmailAndPassword"
-// @Success			200					{object}	dto.UsersResponse
-// @Router			/login/ [get]
-func (uh *UserHandler) SignInWithUsernameAndPassword(c *gin.Context) {
-	payload := new(dto.RequestLoginEmailAndPassword)
-	err := c.ShouldBindJSON(&payload)
+// @Success			200				{object}  	helper.Response
+// @Failure      	201  			{array}  	helper.FailureResponse
+// @Router			/debitur		[get]
+func (uh *UserHandler) Debitur(c *gin.Context) {
+	debitur, err := uh.UserRepository.GetDebitur(c)
 
 	if err != nil {
-		errorss := helper.FormatValidationError(err)
-		errorMessage := gin.H{"errors": errorss}
-		logrus.Error(errorMessage)
-		response := helper.APIResponse("Login gagal", http.StatusAccepted, "error", errorMessage)
+		response := helper.APIResponseFailure("Data tidak ditemukan", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	if len(debitur) == 0 {
+		response := helper.APIResponseFailure("Data kosong", http.StatusAccepted)
 		c.JSON(http.StatusAccepted, response)
 		return
 	}
 
-	//  FIND EMAIL USER
-	email, _ := uh.UserRepository.SearchUsers(c, payload.Email)
+	response := helper.APIResponse("Ok", http.StatusOK, "Ok", debitur)
+	c.JSON(http.StatusOK, response)
 
-	if email.Email == "" {
-		logrus.Info("Email tidak ditemukan")
-		response := helper.APIResponseFailure("Email tidak ditemukan", http.StatusCreated)
+}
+
+// @Summary			Create New Password By NIK
+// @Description		Endpoint yand digunakan untuk membuat password baru dengan NIK user
+// @Tags			Auth
+// @Accept			json
+// @Produce			json
+// @Param			auth			body		dto.CreateNewPasswordByNIK		true	"Request Create New Password By NIK"
+// @Success			200				{object}  	helper.Response
+// @Failure      	201  			{array}  	helper.FailureResponse
+// @Router			/create-new-password	[post]
+func (uh *UserHandler) CreateNewPasswordByNIK(c *gin.Context) {
+	payload := new(dto.CreateNewPasswordByNIK)
+	err := c.ShouldBindJSON(&payload)
+
+	if err != nil {
+		response := helper.APIResponseFailure("Data tidak boleh kosong", http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
 
-	login, err := uh.UserUseCase.SignInEmailWithPassword(c, *payload)
+	if len(payload.NewPassword) < 5 {
+		message := fmt.Sprintf("Password terdiri setidaknya 6(enam) karakter %s", "")
+		response := helper.APIResponseFailure(message, http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
 
-	if err != nil || login.Email == "" {
-		logrus.Error(err)
+	passwordHash, _ := bcrypt.GenerateFromPassword([]byte(payload.NewPassword), bcrypt.MinCost)
+
+	// UPDATE PASSWORD USER BY NIK
+	errs := uh.UserRepository.UpdatePasswordUserByNIK(c, string(passwordHash), payload.Nik)
+	if errs != nil {
+		message := fmt.Sprintf("Password gagal diubah %s", "")
+		response := helper.APIResponseFailure(message, http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	message := fmt.Sprintf("Password berhasil dibuat%s,", "")
+	response := helper.APIResponseFailure(message, http.StatusOK)
+	c.JSON(http.StatusOK, response)
+
+}
+
+// @Summary			Change Password
+// @Description		Endpoint yand digunakan untuk mengubah password
+// @Tags			Auth
+// @Accept			json
+// @Produce			json
+// @Param			auth			body		dto.RequestUpdatePassword		true	"Request Change Password"
+// @Success			200				{object}  	helper.Response
+// @Failure      	201  			{array}  	helper.FailureResponse
+// @Router			/change-password	[post]
+func (uh *UserHandler) ChangePassword(c *gin.Context) {
+	payload := new(dto.RequestUpdatePassword)
+	err := c.ShouldBindJSON(&payload)
+
+	if err != nil {
+		response := helper.APIResponseFailure("Data tidak boleh kosong", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	userID := c.MustGet("userID").(int)
+
+	// CHECK APAKAH PASSWORD SEBELUMNYA SAMA DENGAN PASSWORD REQUEST
+	errq := uh.UserUseCase.ChangePassword(c, userID, *payload)
+
+	if errq != nil {
+		response := helper.APIResponseFailure(errq.Error(), http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	message := fmt.Sprintf("Password berhasil diubah%s,", "")
+
+	response := helper.APIResponseFailure(message, http.StatusOK)
+	c.JSON(http.StatusOK, response)
+
+}
+
+// ABSENSI
+// @Summary			History Absensi
+// @Description		Endpoint yang digunakan untuk history absensi
+// @Tags			Absensi
+// @Accept			json
+// @Produce			json
+// @Param			history-absensi	body		dto.RequestHistoryAbsensi		true	"RequestHistoryAbsensi"
+// @Success			200				{object}  	[]user.Absensi
+// @Failure      	201  			{array}  	helper.FailureResponse
+// @Router			/history-absen	[post]
+func (uh *UserHandler) HistoryAbsen(c *gin.Context) {
+	payload := new(dto.RequestHistoryAbsensi)
+	err := c.ShouldBindJSON(&payload)
+
+	if err != nil {
+		response := helper.APIResponseFailure("Data tidak boleh kosong", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+	userID := c.MustGet("userID").(int)
+	riwayat, err := uh.UserRepository.RiwayatAbsen(c, userID, *payload)
+
+	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
 
-	if login.UserStatus == "deactivated" {
-		message := fmt.Sprintf("User tidak aktif%s, \nharap memasukkan kode verifikasi yang telah \ndikirimkan ke email Anda", "")
-		logrus.Info(message)
-		response := helper.APIResponseFailure(message, http.StatusNonAuthoritativeInfo)
-		c.JSON(http.StatusNonAuthoritativeInfo, response)
+	if len(riwayat) == 0 {
+		response := helper.APIResponseFailure("Data kosong", http.StatusAccepted)
+		c.JSON(http.StatusAccepted, response)
 		return
+	} else {
+		response := helper.APIResponse("Ok", http.StatusOK, "Ok", riwayat)
+		c.JSON(http.StatusOK, response)
 	}
 
-	pelayanan, _ := uh.UserRepository.GetKPelayananByKode(c, login.KodeModul)
-	token, _ := rest.GenerateTokenUser(login)
-	mapperSendOTP := uh.UserMapperImpl.ToUserResponse(login, token["token"], token["refresh_token"], pelayanan)
-
-	response := helper.APIResponse("Login berhasil", http.StatusOK, "OK", mapperSendOTP)
-	logrus.Info("Login berhasil")
-	c.JSON(http.StatusOK, response)
 }
 
-func (uh *UserHandler) SignInWithDevices(c *gin.Context) {
-	payload := new(dto.RequesLoginWithDevices)
-	err := c.ShouldBindJSON(&payload)
+func (uh *UserHandler) CheckToken(c *gin.Context) {
+	payload := new(dto.RequestCekTokenHeader)
+	err := c.ShouldBindHeader(&payload)
 
 	if err != nil {
-		logrus.Error(err)
-		response := helper.APIResponseFailure("Isian tidak lengkap", http.StatusCreated)
+		response := helper.APIResponseFailure("Token tidak boleh kosong", http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
 
-	signIn, errs := uh.UserUseCase.SignInUserWithDevices(c, *payload)
+	userID := c.MustGet("userID").(int)
+	// CHECK SHIFT USER HARI INI
+	shiftUser, _ := uh.UserRepository.GetShift(c, userID)
 
-	if errs != nil || signIn.Nik == "" {
-		logrus.Error(err)
-		response := helper.APIResponseFailure(errs.Error(), http.StatusCreated)
+	m := map[string]any{}
+
+	user, exist := uh.UserRepository.GetByID(c, userID)
+	instansi, _ := uh.UserRepository.IntansiUser(c)
+
+	if exist != nil {
+		response := helper.APIResponseFailure("User Expired", http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
+	user.Shift = shiftUser.Sift
+	mapperPayload := uh.UserMapperImpl.ToUserModel(user)
+	m["instansi"] = instansi
+	m["users"] = mapperPayload
 
-	// mapper user
-	pelayanan, _ := uh.UserRepository.GetKPelayananByKode(c, signIn.KodeModul)
-	token, _ := rest.GenerateTokenUser(signIn)
-	mapperSendOTP := uh.UserMapperImpl.ToUserResponse(signIn, token["token"], token["refresh_token"], pelayanan)
-	response := helper.APIResponse("Login berhasil", http.StatusOK, "OK", mapperSendOTP)
-	logrus.Info("Login berhasil")
+	response := helper.APIResponse("Ok", http.StatusOK, "Ok", m)
 	c.JSON(http.StatusOK, response)
+
 }
 
-func (uh *UserHandler) SendOTP(c *gin.Context) {
-	payload := new(dto.RegisterUser)
-	err := c.ShouldBindJSON(&payload)
-
-	if err != nil {
-		logrus.Error(err)
-		response := helper.APIResponseFailure("Isian tidak lengkap", http.StatusCreated)
-		c.JSON(http.StatusCreated, response)
-		return
-	}
-
-	kodeOtp, errs := uh.UserUseCase.RegisterUser(c, *payload)
-
-	if errs != nil {
-		logrus.Error(err)
-		response := helper.APIResponseFailure(errs.Error(), http.StatusCreated)
-		c.JSON(http.StatusCreated, response)
-		return
-	}
-
-	mapperSendOTP := uh.UserMapperImpl.ToSendOTP(kodeOtp, payload.Email, *payload)
-	message := fmt.Sprintf("Kode OTP Berhasil dikirim ke %s", payload.Email)
-	logrus.Info(message)
-	response := helper.APIResponse(message, http.StatusOK, "OK", mapperSendOTP)
-	c.JSON(http.StatusOK, response)
-}
-
-// @Summary		Create Account User
-// @Description	Mencari detail karyawan
-// @Tags			User
+// @Summary			Session
+// @Description		Endpoint yand digunakan untuk mendapatkan keadaan session user saat ini
+// @Tags			Auth
 // @Accept			json
-// @Produce		json
-// @Param			createAccount		body		dto.CreateAccountUser		true	"Create Account User Request"
-// @Success		200		{object}	user.DataUsers
-// @Router			/register-user/ [get]
-func (uh *UserHandler) CreateAccountUser(c *gin.Context) {
-	payload := new(dto.CreateAccountUser)
-	err := c.ShouldBindJSON(&payload)
+// @Produce			json
+// @Param			auth			body		dto.RequestCekTokenHeader		true	"Request Lupa Password"
+// @Success			200				{object}  	helper.Response
+// @Failure      	201  			{array}  	helper.FailureResponse
+// @Router			/session 	[post]
+func (uh *UserHandler) Session(c *gin.Context) {
+	payload := new(dto.RequestCekTokenHeader)
+	err := c.ShouldBindHeader(&payload)
 
 	if err != nil {
-		logrus.Error(err)
-		response := helper.APIResponseFailure("Isian tidak lengkap", http.StatusCreated)
+		response := helper.APIResponseFailure("Token tidak boleh kosong", http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
 
-	data, err := uh.UserUseCase.CreateUserAndSendOTP(c, *payload)
+	userID := c.MustGet("userID").(int)
 
-	if err != nil {
-		logrus.Error(err)
-		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+	// GET STATU USER
+	user, exist := uh.UserRepository.GetUserByID(c, userID)
+
+	if exist != nil || user.Nik == "" {
+		response := helper.APIResponseFailure(exist.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
 
-	message := fmt.Sprintf("Kode verifikasi berhasil dikirim ke email %s", data.Email)
+	m := map[string]any{}
 
-	response := helper.APIResponse(message, http.StatusOK, "OK", data)
-	logrus.Info("OK")
+	if user.Status == "Karyawan" {
+		// AMBIL DATA DARI TABLE KEMPLOYE
+		karyawan, _ := uh.UserRepository.CariKaryawanByNIK(c, user.Nik)
+
+		// Generate TOKEN
+		// CHECK SHIFT USER HARI INI
+		shiftUser, _ := uh.UserRepository.GetShiftByNIK(c, user.Nik)
+
+		token, _ := rest.GenerateTokenUser(user)
+		instansi, _ := uh.UserRepository.IntansiUser(c)
+		karyawan.Token = token["token"]
+		karyawan.Shift = shiftUser.Sift
+
+		karyawan.RefreshToken = token["refresh_token"]
+		if karyawan.Filephoto == "" {
+			karyawan.Filephoto = "images/default_image.png"
+		}
+
+		// Add Abasensi
+		alamat, _ := uh.UserRepository.GetAlamat(c, user.Alamat)
+
+		m["status"] = "Karyawan"
+		m["users"] = karyawan
+		m["instansi"] = instansi
+		m["alamat"] = alamat
+
+	}
+
+	if user.Status == "Pasien" {
+		pasien, _ := uh.UserRepository.CariPasienByNIK(c, user.Nik)
+		token, _ := rest.GenerateTokenUser(user)
+		instansi, _ := uh.UserRepository.IntansiUser(c)
+		pasien.Token = token["token"]
+		pasien.RefreshToken = token["refresh_token"]
+
+		if pasien.LinkFoto == "" {
+			pasien.LinkFoto = "images/default_image.png"
+		}
+
+		// Tambahkan data alamat
+		alamat, _ := uh.UserRepository.GetAlamat(c, user.Alamat)
+
+		m["absensi"] = ""
+		m["users"] = pasien
+		m["instansi"] = instansi
+		m["status"] = "Pasien"
+		m["alamat"] = alamat
+
+	}
+
+	response := helper.APIResponse("Login berhasil", http.StatusOK, "Login berhasil", m)
 	c.JSON(http.StatusOK, response)
 
 }
 
-func (uh *UserHandler) CreateAccount(c *gin.Context) {
-	payload := new(dto.CreateUserAccount)
-	err := c.ShouldBindJSON(&payload)
+// LAST ABSENSI
+func (uh *UserHandler) LastAbsensi(c *gin.Context) {
+	userID := c.MustGet("userID").(int)
+	riwayat, err := uh.UserRepository.RiwayatAbsenWithLimit(c, userID)
 
 	if err != nil {
-		logrus.Error(err)
-		response := helper.APIResponseFailure("Isian tidak lengkap", http.StatusCreated)
+		response := helper.APIResponseFailure("Token tidak boleh kosong", http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
 
-	value, errs := uh.UserUseCase.CreateAccountUser(c, *payload)
-	if errs != nil || value.Nik == "" {
-		logrus.Error(err)
-		response := helper.APIResponseFailure(errs.Error(), http.StatusCreated)
-		c.JSON(http.StatusCreated, response)
-		return
-	}
-
-	response := helper.APIResponseFailure("User berhasil diregistrasi", http.StatusOK)
-	logrus.Info("User berhasil diregistrasi")
+	response := helper.APIResponse("Success", http.StatusOK, "OK", riwayat)
 	c.JSON(http.StatusOK, response)
-
 }
 
-// @Summary		Sendo OTP
-// @Description	User yang didaftarkan dalam keadaan tidak aktif /nlalu dapat diverifikasi dengan endpoint berikut ini
-// @Tags			User
+// @Summary			Verifikasi OTP
+// @Description		Endpoint yand digunakan untuk register pada aplikasi Mobile Admisi
+// @Tags			Auth
 // @Accept			json
-// @Produce		json
-// @Param			activated_code		path		string		true	"activated_code"
-// @Success		200		{object}	dto.UserOTPStatus
-// @Router			/send-otp/ [get]
-func (uh *UserHandler) RegisterUser(c *gin.Context) {
-	payload := new(dto.RegisterUser)
+// @Produce			json
+// @Param			auth			body		dto.RequestOTPVerifikasi		true	"Request OTP Verifikasi"
+// @Success			200				{object}  	user.KodeOtp
+// @Failure      	201  			{array}  	helper.FailureResponse
+// @Router			/verifikasi-otp 	[post]
+func (uh *UserHandler) VerifikasiOTP(c *gin.Context) {
+	payload := new(dto.RequestOTPVerifikasi)
 	err := c.ShouldBindJSON(&payload)
 
 	if err != nil {
-		logrus.Error(err)
 		response := helper.APIResponseFailure("Isian tidak lengkap", http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
 
-	kodeOtp, errs := uh.UserUseCase.RegisterUser(c, *payload)
-
-	if errs != nil {
-		logrus.Error(err)
-		response := helper.APIResponseFailure(errs.Error(), http.StatusCreated)
-		c.JSON(http.StatusCreated, response)
-		return
-	}
-
-	mapperSendOTP := uh.UserMapperImpl.ToSendOTP(kodeOtp, payload.Email, *payload)
-	message := fmt.Sprintf("Kode OTP Berhasil dikirim ke %s", payload.Email)
-	response := helper.APIResponse(message, http.StatusOK, "OK", mapperSendOTP)
-	logrus.Info("OK")
-	c.JSON(http.StatusOK, response)
-}
-
-// @Summary		Verifikasi Kode OTP
-// @Description	User yang didaftarkan dalam keadaan tidak aktif /nlalu dapat diverifikasi dengan endpoint berikut ini
-// @Tags			User
-// @Accept			json
-// @Produce		json
-// @Param			kode_otp		path		string		true	"kode_otp"
-// @Param			email		path		string		true	"email"
-// @Success		200		{object}	user.OTPUser
-// @Router			/verify-otp/ [get]
-func (uh *UserHandler) VerifyOTP(c *gin.Context) {
-	payload := new(dto.VerifyOTP)
-	err := c.ShouldBindJSON(&payload)
-
-	if err != nil {
-		logrus.Error(err)
-		response := helper.APIResponseFailure("Isian tidak lengkap", http.StatusCreated)
-		c.JSON(http.StatusCreated, response)
-		return
-	}
-
-	// VERIFIKASI OTP
-	otpUser, errs := uh.UserRepository.OTPVerify(c, *payload)
-	if errs != nil || len(otpUser.Email) == 0 {
-		logrus.Error(err)
+	verifikasiOTP, err := uh.UserRepository.OTPVerifikasi(c, *payload)
+	if err != nil || len(verifikasiOTP.Nik) == 0 {
 		response := helper.APIResponseFailure("Verifikasi OTP Gagal", http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
 
 	now := time.Now().Unix()
+	fmt.Println(verifikasiOTP.Exp)
 
-	if int64(otpUser.Exp) < int64(now) {
-		logrus.Info("Kode OTP \ntelah expired")
-		response := helper.APIResponseFailure("Kode OTP \ntelah expired", http.StatusCreated)
+	if int64(verifikasiOTP.Exp) < int64(now) {
+		response := helper.APIResponseFailure("Kode OTP expired", http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
 
-	response := helper.APIResponse("Verifikasi kode OTP\nberhasil", http.StatusOK, "Ok", otpUser)
-	logrus.Info("OK")
+	response := helper.APIResponse("Verifikasi berhasil", http.StatusOK, "Ok", verifikasiOTP)
 	c.JSON(http.StatusOK, response)
 }
 
-// @Summary		Session User
-// @Description	User memiliki session dalam masa aktif token user
-// @Tags			User
-// @Produce		json
-// @Accept			*/*
-// @Param			x-token		path		string		true	"x-token"
-// @securityDefinitions.apikey ApiKeyAuth
-// @Security ApiKeyAuth
-// @Security BasicAuth
-// @in header
-// @name X-Token
-// @Success		200		{object}	dto.UsersResponse
-// @Router			/session/ [get]
-func (uh *UserHandler) Session(c *gin.Context) {
-	payload := new(dto.RequestCheckToken)
-	err := c.ShouldBindHeader(&payload)
+// @Summary			Create Account
+// @Description		Endpoint yand digunakan untuk Membuat Akun pada Aplikasi Mobile Admisi
+// @Tags			Auth
+// @Accept			json
+// @Produce			json
+// @Param			auth			body		dto.RequestCreateAccount		true	"Request Create Account"
+// @Success			200				string  	"Success"
+// @Failure      	201  			{array}  	helper.FailureResponse
+// @Router			/create-account 	[post]
+func (uh *UserHandler) CreateAccount(c *gin.Context) {
+	payload := new(dto.RequestCreateAccount)
+	err := c.ShouldBindJSON(&payload)
 
 	if err != nil {
-		logrus.Error(err)
 		response := helper.APIResponseFailure("Isian tidak lengkap", http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
 
+	if len(payload.NewPassword) < 7 {
+		response := helper.APIResponseFailure("Password harus lebih dari 8 karakter", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// CHECK APAKAH NIK SUDAH ADA
+	// CEK APAKAH NIK TERSEBUT SUDAH ADA DI TABLE USER
+	userDetail, _ := uh.UserRepository.CariUserByNIK(c, payload.Nik)
+	if userDetail.Nik != "" || len(userDetail.Nik) > 0 {
+		response := helper.APIResponseFailure("Data Anda sebelumnya sudah terdaftar sebagai pengguna Mobile RS Fatima Ketapang. Silahkan login", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// CHECK APAKAH STATUS KARYAWAN, LAKUKAN UPDATE PADA TABLE KARYAWAN
+	if payload.UserStatus == "Karyawan" {
+		// UPDATE AKUN KARYAWAN
+		update, err := uh.UserRepository.UpdateAkunKaryawan(c, *payload)
+
+		if err != nil {
+			response := helper.APIResponseFailure("Registrasi gagal", http.StatusCreated)
+			c.JSON(http.StatusCreated, response)
+			return
+		}
+		fmt.Println(update)
+
+		// CREATE AKUN USER
+		users, err := uh.UserRepository.RegistrasiUser(c, *payload)
+		if err != nil {
+			response := helper.APIResponseFailure("Registrasi gagal", http.StatusCreated)
+			c.JSON(http.StatusCreated, response)
+			return
+		}
+
+		response := helper.APIResponse("Registrasi berhasil", http.StatusOK, "Success", users)
+		c.JSON(http.StatusOK, response)
+		return
+	}
+
+	//  CHECK APAKAH STATUS SEBAGAI PASIEN, LAKUKAN UPDATE PADA TABLE PASIEN
+	if payload.UserStatus == "Pasien" {
+		_, err := uh.UserRepository.UpdateAkunPasien(c, *payload)
+		if err != nil {
+			response := helper.APIResponseFailure("Registrasi gagal", http.StatusCreated)
+			c.JSON(http.StatusCreated, response)
+			return
+		}
+
+		// CREATE AKUN USER
+		users, err := uh.UserRepository.RegistrasiUser(c, *payload)
+		if err != nil {
+			response := helper.APIResponseFailure("Registrasi gagal", http.StatusCreated)
+			c.JSON(http.StatusCreated, response)
+			return
+		}
+
+		response := helper.APIResponse("Registrasi berhasil", http.StatusOK, "Success", users)
+		c.JSON(http.StatusOK, response)
+		return
+
+	}
+
+}
+
+func (uh *UserHandler) VerifyKodeOtp(c *gin.Context) {
+	payload := new(dto.ReqVerifyOTP)
+	err := c.ShouldBindJSON(&payload)
+
+	if err != nil {
+		errorss := helper.FormatValidationError(err)
+		errorMessage := gin.H{"errors": errorss}
+		logrus.Error(errorMessage)
+		response := helper.APIResponse("Verifikasi kode OTP gagal", http.StatusAccepted, "error", errorMessage)
+		c.JSON(http.StatusAccepted, response)
+		return
+	}
+
 	userID := c.MustGet("userID")
-	valueUser, err := uh.UserRepository.GetUsersByID(c, userID.(string))
-	if err != nil || valueUser.Nik == "" {
+	var decodedByte, _ = base64.StdEncoding.DecodeString(userID.(string))
+	var decodedString = string(decodedByte)
+
+	// VERIFIKASI OTP
+	otpUser, errs := uh.UserRepository.OTPVerify(c, payload.KodeOTP, decodedString)
+
+	if errs != nil || len(otpUser.KodeOtp) == 0 {
+		logrus.Error(err)
+		response := helper.APIResponseFailure("Verifikasi OTP Gagal", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	response := helper.APIResponseFailure("Verifikasi kode OTP\nberhasil", http.StatusOK)
+	logrus.Info("OK")
+	c.JSON(http.StatusOK, response)
+
+}
+
+func (uh *UserHandler) ResendKodeOTP(c *gin.Context) {
+	userID := c.MustGet("userID")
+	var decodedByte, _ = base64.StdEncoding.DecodeString(userID.(string))
+	var decodedString = string(decodedByte)
+
+	// CARI DATA PADA TABEL OTP
+	user, err := uh.UserRepository.FindOTPByID(c, decodedString)
+	if err != nil {
 		logrus.Error(err)
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
 
-	// mapper user
-	// Get Current User
-	pelayanan, _ := uh.UserRepository.GetKPelayananByKode(c, valueUser.KodeModul)
-	token, _ := rest.GenerateTokenUser(valueUser)
-	mapperSendOTP := uh.UserMapperImpl.ToUserResponse(valueUser, token["token"], token["refresh_token"], pelayanan)
-	response := helper.APIResponse("OK", http.StatusOK, "OK", mapperSendOTP)
-	logrus.Info("OK")
-	c.JSON(http.StatusOK, response)
-
-}
-
-// @Summary		Cari Karyawan
-// @Description	Mencari detail karyawan
-// @Tags			Karyawan
-// @Accept			json
-// @Produce		json
-// @Param			params		path		string		true	"Params"
-// @Success		200		{object}	user.Kemploye
-// @Router			/cari-karyawan/ [get]
-func (uh *UserHandler) CariKaryawan(c *gin.Context) {
-	payload := new(dto.RequestSearchKaryawan)
-	err := c.ShouldBindJSON(&payload)
+	// KIRIMKAN
+	users, err := uh.UserUseCase.ResendKodeOTP(c, user.Email, decodedString, user.Nik)
 
 	if err != nil {
 		logrus.Error(err)
-		errors := helper.FormatValidationError(err)
-		errorMessage := gin.H{"errors": errors}
-		response := helper.APIResponse("Data gagal diproses", http.StatusAccepted, "error", errorMessage)
-		c.JSON(http.StatusAccepted, response)
-		return
-	}
-
-	keploye, errs := uh.UserRepository.GetKemploye(c, payload.Params)
-
-	if errs != nil || keploye.Idk == "" {
-		logrus.Info("Karyawan tidak ditemukan")
-		response := helper.APIResponseFailure("Karyawan tidak ditemukan", http.StatusCreated)
+		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
 
-	if keploye.Filephoto == "" || keploye.Filephoto == "-" {
-		logrus.Info("Foto Kosong")
-		keploye.Filephoto = "images/default_image.png"
-	}
+	token, _ := rest.GenerateUserToken(users.UidOtp)
+	mapperSendOTP := uh.UserMapperImpl.ToTokenUserResponse(users, token["token"], token["refresh_token"])
 
-	response := helper.APIResponse("OK", http.StatusOK, "OK", keploye)
+	message := fmt.Sprintf("Kode OTP berhasil dikirimkan ke %s", user.Email)
+	response := helper.APIResponse(message, http.StatusOK, "Ok", mapperSendOTP)
 	logrus.Info("OK")
 	c.JSON(http.StatusOK, response)
 }
 
-// @Summary			Verifikasi User
-// @Description		User yang didaftarkan dalam keadaan tidak aktif /nlalu dapat diverifikasi dengan endpoint berikut ini
-// @Tags			User
+// VERIFIKASI DATA
+// KIRIMKAN KODE OTP JIKA VERIFIKASI DATA VALID
+func (uh *UserHandler) VerifikasiData(c *gin.Context) {
+	payload := new(dto.ReqVerifikasiData)
+	err := c.ShouldBindJSON(&payload)
+
+	// Tampilkan error validation
+	if err != nil {
+		errorss := helper.FormatValidationError(err)
+		errorMessage := gin.H{"errors": errorss}
+		logrus.Error(errorMessage)
+		response := helper.APIResponse("error", http.StatusAccepted, "error", errorMessage)
+		c.JSON(http.StatusAccepted, response)
+		return
+	}
+
+	// CEK APAKAH NIK TERSEBUT SUDAH TERDAFTAR DI APLIKASI MOBILE ABSENSI
+	opt, errs := uh.UserUseCase.VerifikasiData(c, *payload)
+	if errs != nil {
+		response := helper.APIResponseFailure(errs.Error(), http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	token, _ := rest.GenerateUserToken(opt.UidOtp)
+	mapperSendOTP := uh.UserMapperImpl.ToTokenUserResponse(opt, token["token"], token["refresh_token"])
+
+	message := fmt.Sprintf("Kode OTP berhasil dikirimkan ke %s", payload.Email)
+	response := helper.APIResponse(message, http.StatusOK, "OK", mapperSendOTP)
+	logrus.Info("Kode OTP berhasil dikirimkan ")
+	c.JSON(http.StatusOK, response)
+
+}
+
+// @Summary			Send OTP
+// @Description		Endpoint yand digunakan untuk mengirimkan kode OTP ke user
+// @Tags			Auth
 // @Accept			json
 // @Produce			json
-// @Param			activated_code		path		string		true	"activated_code"
-// @Success			200		{object}	dto.UsersResponse
-// @Router			/verifikasi-user/ [get]
-func (uh *UserHandler) ActivatedCode(c *gin.Context) {
-	payload := new(dto.RequestActivatedCode)
+// @Param			auth			body		dto.RequestRegiterUser		true	"Request Regitester User"
+// @Success			200				{object}  	user.KodeOtp
+// @Failure      	201  			string  	 "Silahkan datang kerumah sakit untuk membuat nomor rekam medik"
+// @Router			/send-otp 	[post]
+func (uh *UserHandler) SendOTP(c *gin.Context) {
+	payload := new(dto.RequestRegiterUser)
 	err := c.ShouldBindJSON(&payload)
 
 	if err != nil {
-		logrus.Error(err)
-		errors := helper.FormatValidationError(err)
-		errorMessage := gin.H{"errors": errors}
-		response := helper.APIResponse("Active code", http.StatusAccepted, "error", errorMessage)
-		c.JSON(http.StatusAccepted, response)
-		return
-	}
-
-	// CARI USER DENGAN ACTIVATED CODE
-	dataUser, er := uh.UserUseCase.ActivatedCodeUser(c, *payload)
-
-	if er != nil {
-		logrus.Error(er)
-		response := helper.APIResponseFailure(er.Error(), http.StatusCreated)
+		response := helper.APIResponseFailure("Isian tidak lengkap", http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
 
-	// cari pelayanan
-	uh.UserRepository.UpdateUserActive(c, payload.ActivatedCode)
-	pelayanan, _ := uh.UserRepository.GetKPelayananByKode(c, dataUser.KodeModul)
+	// DI MOBILE APP, MELAKUKAN VALIDASI APAKAH NIK VALID KE SERVER BPJS
 
-	token, _ := rest.GenerateTokenUser(dataUser)
-	dataUser.UserStatus = "activated"
-	mapperSendOTP := uh.UserMapperImpl.ToUserResponse(dataUser, token["token"], token["refresh_token"], pelayanan)
-	response := helper.APIResponse("User berhasil diaktivasi", http.StatusOK, "OK", mapperSendOTP)
-	logrus.Info("User berhasil diaktivasi")
+	// CEK APAKAH NIK TERSEBUT SUDAH ADA DI TABLE USER
+	userDetail, _ := uh.UserRepository.CariUserByNIK(c, payload.Nik)
+	if userDetail.Nik != "" || len(userDetail.Nik) > 0 {
+		message := fmt.Sprintf("Data Anda sebelumnya sudah terdaftar sebagai pengguna Mobile %s. Silahkan login", os.Getenv("CONFIG_NAME_APP"))
+		response := helper.APIResponseFailure(message, http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// CEK APAKAH NIK TERDAFTAR DI TABLE EMPLOYE, JIKA ADA, STATUS SEBAGAI KARYAWAN
+	cekKaryawan, _ := uh.UserRepository.SearchEmploye(c, payload.Nik)
+	cekPasien, _ := uh.UserRepository.SearchPasien(c, payload.Nik)
+
+	// JIKA TIDAK ADA DI EMPLOYE DAN DI DPROFILE PASIEN,
+	// TAMPILKAN PESAN "Silahkan Datang Kerumah Sakit Untuk Membuat Nomor Rekam Medik"
+
+	if len(cekKaryawan.Ktp) == 0 && len(cekPasien.Nik) == 0 {
+		response := helper.APIResponseFailure("Silahkan datang kerumah sakit untuk membuat nomor rekam medik", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// JIKA NIK ADA DI EMPLOYE DAN DRPROFILE PASIEN, STATUS KARYAWAN
+	if len(cekKaryawan.Ktp) > 0 && len(cekPasien.Nik) > 0 {
+		// SIMPAN USER SEBAGAI STATUS KARYAWAN
+		// REGISTER USER SEBAGAI KARYAWAN,
+		// KIRIMKAN OTP
+		// CEK APAKAH EMAIL SUDAH PERNAH DI GUNAKAN
+
+		if len(payload.Email) > 0 {
+			if cekKaryawan.Email == payload.Email {
+				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Karyawan")
+				if err != nil {
+					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+					c.JSON(http.StatusCreated, response)
+					return
+				}
+				mapperSendOTP := uh.UserMapperImpl.ToSendOTP(sendOTP, "Karyawan", payload.Email, payload.Nohp)
+				message := fmt.Sprintf("Kode OTP Berhasil dikirim ke %s %s", payload.Email, payload.Nohp)
+				response := helper.APIResponse(message, http.StatusOK, "OK", mapperSendOTP)
+				c.JSON(http.StatusOK, response)
+				return
+			} else {
+
+				isAvailable := uh.UserRepository.FindKarywanByEmail(payload.Email)
+				if isAvailable {
+					response := helper.APIResponseFailure("Email tersebut sudah terdaftar", http.StatusCreated)
+					c.JSON(http.StatusCreated, response)
+					return
+				}
+
+				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Karyawan")
+				if err != nil {
+					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+					c.JSON(http.StatusCreated, response)
+					return
+				}
+
+				mapperSendOTP := uh.UserMapperImpl.ToSendOTP(sendOTP, "Karyawan", payload.Email, payload.Nohp)
+				message := fmt.Sprintf("Kode OTP Berhasil dikirim ke %s %s", payload.Email, payload.Nohp)
+				response := helper.APIResponse(message, http.StatusOK, "OK", mapperSendOTP)
+				c.JSON(http.StatusOK, response)
+				return
+			}
+		}
+
+		if len(payload.Nohp) > 0 {
+			reqHP := payload.Nohp[2:len(payload.Nohp)]
+			newHP := "0" + reqHP
+
+			if newHP == cekKaryawan.Hp {
+				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Karyawan")
+				if err != nil {
+					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+					c.JSON(http.StatusCreated, response)
+					return
+				}
+				mapperSendOTP := uh.UserMapperImpl.ToSendOTP(sendOTP, "Karyawan", payload.Email, payload.Nohp)
+				message := fmt.Sprintf("Kode OTP Berhasil dikirim ke %s %s", payload.Email, newHP)
+				response := helper.APIResponse(message, http.StatusOK, "OK", mapperSendOTP)
+				c.JSON(http.StatusOK, response)
+				return
+			} else {
+				isAvailable := uh.UserRepository.FindKarywanByNoHP(newHP)
+				fmt.Println("CEK KARYAWAB BY NO HP")
+				fmt.Println(isAvailable)
+				if isAvailable {
+					response := helper.APIResponseFailure("Nomor HP tersebut sudah terdaftar", http.StatusCreated)
+					c.JSON(http.StatusCreated, response)
+					return
+				}
+
+				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Karyawan")
+				if err != nil {
+					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+					c.JSON(http.StatusCreated, response)
+					return
+				}
+
+				mapperSendOTP := uh.UserMapperImpl.ToSendOTP(sendOTP, "Karyawan", payload.Email, payload.Nohp)
+				message := fmt.Sprintf("Kode OTP Berhasil dikirim ke %s %s", payload.Email, newHP)
+				response := helper.APIResponse(message, http.StatusOK, "OK", mapperSendOTP)
+				c.JSON(http.StatusOK, response)
+				return
+
+			}
+
+		}
+
+	}
+
+	// JIKA STATUS SEBAGAI KARYAWAN
+	if len(cekKaryawan.Ktp) > 0 {
+		// SIMPAN USER SEBAGAI STATUS KARYAWAN
+		// CEK APAKAH EMAIL BERISI
+		if len(payload.Email) > 0 {
+			if cekKaryawan.Email == payload.Email {
+				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Karyawan")
+				if err != nil {
+					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+					c.JSON(http.StatusCreated, response)
+					return
+				}
+				mapperSendOTP := uh.UserMapperImpl.ToSendOTP(sendOTP, "Karyawan", payload.Email, payload.Nohp)
+				message := fmt.Sprintf("Kode OTP Berhasil dikirim ke %s %s", payload.Email, payload.Nohp)
+				response := helper.APIResponse(message, http.StatusOK, "OK", mapperSendOTP)
+				c.JSON(http.StatusOK, response)
+				return
+			} else {
+				isAvailable := uh.UserRepository.FindKarywanByEmail(payload.Email)
+				if isAvailable {
+					response := helper.APIResponseFailure("Email tersebut sudah terdaftar", http.StatusCreated)
+					c.JSON(http.StatusCreated, response)
+					return
+				}
+
+				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Karyawan")
+				if err != nil {
+					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+					c.JSON(http.StatusCreated, response)
+					return
+				}
+
+				mapperSendOTP := uh.UserMapperImpl.ToSendOTP(sendOTP, "Karyawan", payload.Email, payload.Nohp)
+				message := fmt.Sprintf("Kode OTP Berhasil dikirim ke %s %s", payload.Email, payload.Nohp)
+				response := helper.APIResponse(message, http.StatusOK, "OK", mapperSendOTP)
+				c.JSON(http.StatusOK, response)
+				return
+			}
+		}
+
+		// CEK APAKAH NOMOR HP BERISI
+		if len(payload.Nohp) > 0 {
+			reqHP := payload.Nohp[2:len(payload.Nohp)]
+			newHP := "0" + reqHP
+
+			if newHP == cekKaryawan.Hp {
+				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Karyawan")
+				if err != nil {
+					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+					c.JSON(http.StatusCreated, response)
+					return
+				}
+				mapperSendOTP := uh.UserMapperImpl.ToSendOTP(sendOTP, "Karyawan", payload.Email, payload.Nohp)
+				message := fmt.Sprintf("Kode OTP Berhasil dikirim ke %s %s", payload.Email, payload.Nohp)
+				response := helper.APIResponse(message, http.StatusOK, "OK", mapperSendOTP)
+				c.JSON(http.StatusOK, response)
+				return
+			} else {
+				isAvailable := uh.UserRepository.FindKarywanByNoHP(newHP)
+				fmt.Println("CEK KARYAWAB BY NO HP")
+				fmt.Println(isAvailable)
+				if isAvailable {
+					response := helper.APIResponseFailure("Nomor HP tersebut sudah terdaftar", http.StatusCreated)
+					c.JSON(http.StatusCreated, response)
+					return
+				}
+
+				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Karyawan")
+				if err != nil {
+					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+					c.JSON(http.StatusCreated, response)
+					return
+				}
+
+				mapperSendOTP := uh.UserMapperImpl.ToSendOTP(sendOTP, "Karyawan", payload.Email, payload.Nohp)
+				message := fmt.Sprintf("Kode OTP Berhasil dikirim ke %s %s", payload.Email, newHP)
+				response := helper.APIResponse(message, http.StatusOK, "OK", mapperSendOTP)
+				c.JSON(http.StatusOK, response)
+				return
+
+			}
+
+		}
+	}
+
+	// CEK APAKAH NIK TERDAFTAR DI DPROFILE PASIEN, JIKA ADA, STATUS SEBAGAI PASIEN
+	if len(cekPasien.Nik) > 0 {
+		// SIMPAN USER SEBAGAI STATUS PASIEN
+		// KIRIMKAN STATUS SEBAGAI PASIEN
+		if len(payload.Email) > 0 {
+			if cekKaryawan.Email == payload.Email {
+				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Pasien")
+				if err != nil {
+					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+					c.JSON(http.StatusCreated, response)
+					return
+				}
+				mapperSendOTP := uh.UserMapperImpl.ToSendOTP(sendOTP, "Pasien", payload.Email, payload.Nohp)
+				message := fmt.Sprintf("Kode OTP Berhasil dikirim ke %s %s", payload.Email, payload.Nohp)
+				response := helper.APIResponse(message, http.StatusOK, "OK", mapperSendOTP)
+				c.JSON(http.StatusOK, response)
+				return
+			} else {
+
+				isAvailable := uh.UserRepository.FindPasienByEmail(payload.Email)
+				if isAvailable {
+					response := helper.APIResponseFailure("Email tersebut sudah terdaftar", http.StatusCreated)
+					c.JSON(http.StatusCreated, response)
+					return
+				}
+
+				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Pasien")
+				if err != nil {
+					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+					c.JSON(http.StatusCreated, response)
+					return
+				}
+
+				mapperSendOTP := uh.UserMapperImpl.ToSendOTP(sendOTP, "Pasien", payload.Email, payload.Nohp)
+				message := fmt.Sprintf("Kode OTP Berhasil dikirim ke %s %s", payload.Email, payload.Nohp)
+				response := helper.APIResponse(message, http.StatusOK, "OK", mapperSendOTP)
+				c.JSON(http.StatusOK, response)
+				return
+
+			}
+		}
+
+		// CEK APAKAH NOMOR HP BERISI
+		if len(payload.Nohp) > 0 {
+			reqHP := payload.Nohp[2:len(payload.Nohp)]
+			newHP := "0" + reqHP
+
+			if newHP == cekPasien.Hp {
+				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Karyawan")
+				if err != nil {
+					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+					c.JSON(http.StatusCreated, response)
+					return
+				}
+				mapperSendOTP := uh.UserMapperImpl.ToSendOTP(sendOTP, "Karyawan", payload.Email, payload.Nohp)
+				message := fmt.Sprintf("Kode OTP Berhasil dikirim ke %s %s", payload.Email, payload.Nohp)
+				response := helper.APIResponse(message, http.StatusOK, "OK", mapperSendOTP)
+				c.JSON(http.StatusOK, response)
+				return
+			} else {
+				isAvailable := uh.UserRepository.FindPasienByNoHP(newHP)
+				fmt.Println("CEK PASIEN BY NO HP")
+				fmt.Println(isAvailable)
+				if isAvailable {
+					response := helper.APIResponseFailure("Nomor HP tersebut sudah terdaftar", http.StatusCreated)
+					c.JSON(http.StatusCreated, response)
+					return
+				}
+
+				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Pasien")
+				if err != nil {
+					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+					c.JSON(http.StatusCreated, response)
+					return
+				}
+
+				mapperSendOTP := uh.UserMapperImpl.ToSendOTP(sendOTP, "Pasien", payload.Email, payload.Nohp)
+				message := fmt.Sprintf("Kode OTP Berhasil dikirim ke %s %s", payload.Email, newHP)
+				response := helper.APIResponse(message, http.StatusOK, "OK", mapperSendOTP)
+				c.JSON(http.StatusOK, response)
+				return
+
+			}
+
+		}
+
+	}
+
+	response := helper.APIResponseFailure("Silahkan datang kerumah sakit untuk membuat nomor rekam medik", http.StatusCreated)
+	c.JSON(http.StatusCreated, response)
+
+}
+
+// @Summary			Register
+// @Description		Endpoint yand digunakan untuk register pada aplikasi Mobile Admisi
+// @Tags			Auth
+// @Accept			json
+// @Produce			json
+// @Param			auth			body		dto.RequestRegiterUser		true	"Request Register User"
+// @Success			200				{object}  	helper.Response
+// @Failure      	201  			{array}  	helper.FailureResponse
+// @Router			/register 	[post]
+func (uh *UserHandler) Register(c *gin.Context) {
+	payload := new(dto.RequestRegiterUser)
+	err := c.ShouldBindJSON(&payload)
+
+	if err != nil {
+		response := helper.APIResponseFailure("Isian tidak lengkap", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// DI MOBILE APP, MELAKUKAN VALIDASI APAKAH NIK VALID KE SERVER BPJS
+
+	// CEK APAKAH NIK TERSEBUT SUDAH ADA DI TABLE USER
+	userDetail, _ := uh.UserRepository.CariUserByNIK(c, payload.Nik)
+	if userDetail.Nik != "" || len(userDetail.Nik) > 0 {
+		response := helper.APIResponseFailure("Data Anda sebelumnya sudah terdaftar sebagai pengguna Mobile RS Fatima Ketapang. Silahkan login", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// CEK APAKAH NIK TERDAFTAR DI TABLE EMPLOYE, JIKA ADA, STATUS SEBAGAI KARYAWAN
+	cekKaryawan, _ := uh.UserRepository.SearchEmploye(c, payload.Nik)
+	// CEK APAKAH NIK TERDAFTAR DI TABLE EMPLOYE, JIKA ADA, STATUS SEBAGAI PASIEN
+	cekPasien, _ := uh.UserRepository.SearchPasien(c, payload.Nik)
+
+	// JIKA TIDAK ADA DI EMPLOYE DAN DI DPROFILE PASIEN,
+	// TAMPILKAN PESAN "Silahkan Datang Kerumah Sakit Untuk Membuat Nomor Rekam Medik"
+
+	if len(cekKaryawan.Ktp) == 0 && len(cekPasien.Nik) == 0 {
+		response := helper.APIResponseFailure("Silahkan datang kerumah sakit untuk membuat nomor rekam medik", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// JIKA NIK ADA DI EMPLOYE DAN DRPROFILE PASIEN, STATUS KARYAWAN
+	if len(cekKaryawan.Ktp) > 0 && len(cekPasien.Nik) > 0 {
+		// SIMPAN USER SEBAGAI STATUS KARYAWAN
+		// REGISTER USER SEBAGAI KARYAWAN,
+		// KIRIMKAN OTP
+		topRes, _ := uh.UserRepository.CreateOPT(c, *payload, "Karyawan")
+		message := fmt.Sprintf("Kode OPT berhasil dikirimkan %s", "")
+		response := helper.APIResponse("OK", http.StatusOK, message, topRes)
+		c.JSON(http.StatusOK, response)
+		return
+	}
+
+	if len(cekKaryawan.Ktp) > 0 {
+		// SIMPAN USER SEBAGAI STATUS KARYAWAN
+		karyawan, _ := uh.UserRepository.RegisterKaryawan(c, *payload)
+		response := helper.APIResponse("OK ", http.StatusOK, "Registrasi berhasil", karyawan)
+		c.JSON(http.StatusOK, response)
+		return
+	}
+
+	// CEK APAKAH NIK TERDAFTAR DI DPROFILE PASIEN, JIKA ADA, STATUS SEBAGAI PASIEN
+	if len(cekPasien.Nik) > 0 {
+		// SIMPAN USER SEBAGAI STATUS PASIEN
+		pasien, _ := uh.UserRepository.RegisterPasien(c, *payload, cekPasien.Id)
+		response := helper.APIResponse("OK ", http.StatusOK, "Registrasi berhasil", pasien)
+		c.JSON(http.StatusOK, response)
+		return
+	}
+
+	response := helper.APIResponseFailure("Silahkan datang kerumah sakit untuk membuat nomor rekam medik", http.StatusCreated)
+	c.JSON(http.StatusCreated, response)
+
+}
+
+// @Summary			Change Alamat User
+// @Description		Endpoint yand digunakan untuk mengubah alamt user
+// @Tags			Alamat
+// @Accept			json
+// @Produce			json
+// @Param			auth				body		dto.RequestDeleteAlamat		true	"Request Change Alamat"
+// @Success			200					{object}  	user.AlamatUser
+// @Failure      	201  				{array}  	helper.FailureResponse
+// @Router			/change-alamat-user	[post]
+func (uh *UserHandler) ChangeAlamatUser(c *gin.Context) {
+	payload := new(dto.RequestDeleteAlamat)
+	err := c.ShouldBindJSON(&payload)
+
+	if err != nil {
+		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	userID := c.MustGet("userID").(int)
+
+	// UPDATE ALAMAT YANG ADA DI TABLE USER
+	data, errs := uh.UserRepository.UpdateAlamatSelectedUser(c, payload.ID, userID)
+
+	if errs != nil {
+		response := helper.APIResponseFailure("Data gagal diubah", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+	} else {
+		response := helper.APIResponse("Data berhasil diubah", http.StatusOK, "OK", data)
+		c.JSON(http.StatusOK, response)
+	}
+
+}
+
+// @Summary			Delete Alamat User
+// @Description		Endpoint yand digunakan untuk menghapus alamat user
+// @Tags			Alamat
+// @Accept			json
+// @Produce			json
+// @Param			auth				body		dto.RequestDeleteAlamat		true	"Request Delete Alamat"
+// @Success			200					{object}  	[]user.AlamatUser
+// @Failure      	201  				{array}  	helper.FailureResponse
+// @Router			/alamat-delete		[post]
+func (uh *UserHandler) DeleteAlamat(c *gin.Context) {
+	payload := new(dto.RequestDeleteAlamat)
+	err := c.ShouldBindJSON(&payload)
+
+	if err != nil {
+		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// GET DATA USER DARI TABLE USERS
+	userID := c.MustGet("userID").(int)
+	userDetail, _ := uh.UserRepository.GetUserByID(c, userID)
+
+	// Simpan alamat User
+	errs := uh.UserRepository.DeleteAlamatUser(c, *payload)
+	if errs != nil {
+		response := helper.APIResponseFailure("Data gagal disimpan", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// GET ALAMAT USERS
+	detail, _ := uh.UserRepository.AlamatUser(c, userDetail.Nik)
+	if len(detail) == 0 {
+		response := helper.APIResponseFailure("Data kosong", http.StatusAccepted)
+		c.JSON(http.StatusAccepted, response)
+		return
+	}
+
+	m := map[string]any{}
+	m["list"] = detail
+
+	response := helper.APIResponse("Ok", http.StatusOK, "Ok", m)
 	c.JSON(http.StatusOK, response)
 
+}
+
+// @Summary			Simpan Alamat User
+// @Description		Endpoint yand digunakan untuk menyimpan alamat user
+// @Tags			Alamat
+// @Accept			json
+// @Produce			json
+// @Param			auth				body		dto.RequestAlamatUser		true	"Request Delete Alamat"
+// @Success			200					{object}  	[]user.AlamatUser
+// @Failure      	201  				{array}  	helper.FailureResponse
+// @Router			/alamat-save		[post]
+func (uh *UserHandler) SimpanAlamat(c *gin.Context) {
+	payload := new(dto.RequestAlamatUser)
+	err := c.ShouldBindJSON(&payload)
+
+	if err != nil {
+		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	userID := c.MustGet("userID").(int)
+
+	// GET DATA USER DARI TABLE USERS
+	userDetail, _ := uh.UserRepository.GetUserByID(c, userID)
+
+	// Simpan alamat User
+	errs := uh.UserRepository.SaveAlamatUser(c, *payload, userDetail.Nik)
+	if errs != nil {
+		response := helper.APIResponseFailure("Data gagal disimpan", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// GET USERS
+	detail, _ := uh.UserRepository.AlamatUser(c, userDetail.Nik)
+
+	if len(detail) == 0 {
+		response := helper.APIResponseFailure("Data kosong", http.StatusAccepted)
+		c.JSON(http.StatusAccepted, response)
+		return
+	}
+
+	m := map[string]any{}
+	m["list"] = detail
+
+	response := helper.APIResponse("Ok", http.StatusOK, "Ok", m)
+	c.JSON(http.StatusOK, response)
+
+}
+
+// @Summary			Get Data Alamat
+// @Description		Get alamat user
+// @Tags			Alamat
+// @Produce			json
+// @Success			200					{object}  	[]user.AlamatUser
+// @Failure      	201  				{array}  	helper.FailureResponse
+// @Router			/alamat		[get]
+func (uh *UserHandler) Alamat(c *gin.Context) {
+	userID := c.MustGet("userID").(int)
+
+	// GET DATA USER DARI TABLE USERS
+	userDetail, _ := uh.UserRepository.GetUserByID(c, userID)
+
+	// GET USERS
+	detail, _ := uh.UserRepository.AlamatUser(c, userDetail.Nik)
+
+	if len(detail) == 0 {
+		response := helper.APIResponseFailure("Data kosong", http.StatusAccepted)
+		c.JSON(http.StatusAccepted, response)
+		return
+	}
+
+	m := map[string]any{}
+	m["list"] = detail
+
+	response := helper.APIResponse("Ok", http.StatusOK, "Ok", m)
+	c.JSON(http.StatusOK, response)
+
+}
+
+// UPDATE PROFILE
+// @Summary			Update Profile User
+// @Description		Endpoint yand digunakan untuk update profile user
+// @Tags			Auth
+// @Accept			json
+// @Produce			json
+// @Param			auth		body		dto.RequestUpdateProfil		true	"Request Update Profile User"
+// @Success			200			{object}  	user.Pasien
+// @Failure      	201  		{array}  	helper.FailureResponse
+// @Router			/update-profile	[post]
+func (uh *UserHandler) UpdateUser(c *gin.Context) {
+
+	payload := new(dto.RequestUpdateProfil)
+	err := c.ShouldBindJSON(&payload)
+
+	if err != nil {
+		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	userID := c.MustGet("userID").(int)
+
+	// GET DATA USER DARI TABLE USERS
+	chekUser, _ := uh.UserRepository.GetUserByID(c, userID)
+	fmt.Println(chekUser)
+
+	if chekUser.Status == "Karyawan" {
+		// LAKUKAN UPDATE PADA TABLE KEMPLOYE
+		value, err := uh.UserRepository.UpdateKaryawanByNik(c, chekUser.Nik, *payload)
+		if err != nil || value.Ktp == "" {
+			response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+			c.JSON(http.StatusCreated, response)
+			return
+		}
+
+		// JIKA DATA-NYA ADA
+		response := helper.APIResponse("Ok", http.StatusOK, "Ok", value)
+		c.JSON(http.StatusOK, response)
+		return
+	}
+
+	if chekUser.Status == "Pasien" {
+
+		value, err := uh.UserRepository.UpdatePasienByNik(c, chekUser.Nik, *payload)
+
+		if err != nil || value.Nik == "" {
+			response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+			c.JSON(http.StatusCreated, response)
+			return
+		}
+
+		response := helper.APIResponse("Data berhasil diubah", http.StatusOK, "Ok", value)
+		c.JSON(http.StatusOK, response)
+		return
+
+	}
+
+}
+
+// ABSENSI
+// @Summary			Absensi Keluar
+// @Description		Endpoint yang digunakan untuk absen masuk
+// @Tags			Absensi
+// @Accept			json
+// @Produce			json
+// @Param			absensi-masuk	body		dto.RequestAbsenKeluar		true	"RequestAbsenKeluar"
+// @Success			200				{object}  	user.Absensi
+// @Failure      	201  			{array}  	helper.FailureResponse
+// @Router			/absen-keluar	[post]
+func (uh *UserHandler) AbsenKeluar(c *gin.Context) {
+	payload := new(dto.RequestAbsenKeluar)
+	err := c.ShouldBindJSON(&payload)
+
+	if err != nil {
+		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	userID := c.MustGet("userID").(int)
+
+	// CEK APAKAH ADA ABSENSI MASUK
+	check, err := uh.UserRepository.CheckAbsenKeluar(c, userID, *payload)
+	if err != nil {
+		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// LAKUKAN VALIDASI TANGGAL
+	valid := uh.UserUseCase.ValidasiTanggal(c, payload.Tanggal)
+	if !valid {
+		response := helper.APIResponseFailure("Format Tanggal (YYYY-MM-DD)", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// CHEK JAM MASUK
+	if check.JamMasuk == "00:00:00" || check.JamMasuk == "" {
+		message := fmt.Sprintf("Anda belum melakukan absen masuk pada tanggal %s", payload.Tanggal)
+		response := helper.APIResponseFailure(message, http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// VALIDASI USER MELAKUKAN ABSEN PADA JAM PULANG
+	// AMBIL DATA USER
+	detailUser, _ := uh.UserRepository.GetByID(c, userID)
+	detailInstansi, _ := uh.UserRepository.IntansiUser(c)
+	pulang, err := uh.UserUseCase.ValidasiJamPulang(c, *payload, detailUser, detailInstansi)
+	if err != nil || pulang == "" {
+		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	if check.JamKeluar != "00:00:00" {
+		message := fmt.Sprintf("Anda sudah melakukan absen keluar pada tanggal %s", payload.Tanggal)
+		response := helper.APIResponseFailure(message, http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	absenKeluar, errs := uh.UserRepository.InsertAbsenKeluar(c, userID, *payload)
+	if errs != nil || absenKeluar.JamKeluar == "" {
+		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	absen, _ := uh.UserRepository.TakeAbsensi(c, userID, payload.Tanggal)
+
+	response := helper.APIResponse("Absen keluar berhasil", http.StatusOK, "Ok", absen)
+	c.JSON(http.StatusOK, response)
+
+}
+
+// @Summary			Detail Profil Pasien
+// @Description		Endpoint yang digunakan untuk mendapatkan data profile pasien
+// @Tags			Library
+// @Accept			json
+// @Produce			json
+// @Param			cari-pasien	body			dto.RequestCariPasien		true	"RequestCariPasien"
+// @Success			200				{object}  	user.Pasien
+// @Failure      	201  			{array}  	helper.FailureResponse
+// @Router			/caripasien	[post]
+func (uh *UserHandler) DetailProfilePasien(c *gin.Context) {
+	payload := new(dto.RequestCariPasien)
+	err := c.ShouldBindJSON(&payload)
+
+	if err != nil {
+		response := helper.APIResponseFailure("Nik belum diisi", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	if len(payload.Nik) < 15 {
+		fmt.Println(len(payload.Nik))
+		response := helper.APIResponseFailure("NIK tidak sesuai", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	pasien, err := uh.UserRepository.CariPasienByNIK(c, payload.Nik)
+	if err != nil || pasien.Id == "" {
+		message := fmt.Sprintf("Pasien dengan nik %s tidak ditemukan", payload.Nik)
+		response := helper.APIResponseFailure(message, http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	response := helper.APIResponse("OK", http.StatusOK, "Ok", pasien)
+	c.JSON(http.StatusOK, response)
+
+}
+
+// ABSENSI
+// @Summary			Absensi Masuk
+// @Description		Endpoint yand digunakan untuk Absensi Masuk User
+// @Tags			Absensi
+// @Accept			json
+// @Produce			json
+// @Param			absensi-masuk	body		dto.RequestAbsenMasuk		true	"Request Absensi Masuk User"
+// @Success			200				{object}  	user.Absensi
+// @Failure      	201  			{array}  	helper.FailureResponse
+// @Router			/absen-masuk	[post]
+func (uh *UserHandler) AbsenMasuk(c *gin.Context) {
+	payload := new(dto.RequestAbsenMasuk)
+	err := c.ShouldBindJSON(&payload)
+
+	if err != nil {
+		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// VALIDASI JAM
+	reqWaktu := payload.Tanggal + " " + payload.JamMasuk
+	jam, err := time.Parse("2006-01-02 15:04:05", reqWaktu)
+	fmt.Println(jam)
+	if err != nil {
+		message := fmt.Sprintf("Format jam 'hh:mm:ss' %s", payload.JamMasuk)
+		response := helper.APIResponseFailure(message, http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	userID := c.MustGet("userID").(int)
+
+	check, err := uh.UserRepository.GetAbsenByDate(c, payload.Tanggal)
+	fmt.Println(check)
+	if err != nil {
+		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	valid := uh.UserUseCase.ValidasiTanggal(c, payload.Tanggal)
+	if !valid {
+		response := helper.APIResponseFailure("Format Tanggal (YYYY-MM-DD)", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	if check.JamMasuk != "" {
+		message := fmt.Sprintf("Anda sudah melakukan absen masuk pada tanggal %s", payload.Tanggal)
+		response := helper.APIResponseFailure(message, http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	value, err := uh.UserRepository.InsertAbsenMasuk(c, userID, *payload)
+	if err != nil {
+		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	response := helper.APIResponse("Absen masuk berhasil", http.StatusOK, "Ok", value)
+	c.JSON(http.StatusOK, response)
+
+}
+
+// LUPA PASSWORD
+// @Summary			Lupa Password
+// @Description		Endpoint yand digunakan untuk user yang lupa password
+// @Tags			Auth
+// @Accept			json
+// @Produce			json
+// @Param			auth			body		dto.RequestLupaPassword		true	"Request Lupa Password"
+// @Success			200				{object}  	helper.Response
+// @Failure      	201  			{array}  	helper.FailureResponse
+// @Router			/lupa-password 	[post]
+func (uh *UserHandler) LupaPassword(c *gin.Context) {
+	payload := new(dto.RequestLupaPassword)
+	err := c.ShouldBindJSON(&payload)
+
+	if err != nil {
+		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// CARI DATA PENGGUNA BERDASARKAN NIK,
+	detailUser, err := uh.UserRepository.CariUserByNIK(c, payload.Nik)
+
+	if err != nil || detailUser.Nik == "" {
+		message := fmt.Sprintf("User dengan nik %s, belum terdaftar", payload.Nik)
+		response := helper.APIResponseFailure(message, http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// JIKA DATA USER TIDAK AKTIF
+	if detailUser.IsActive == "N" {
+		message := fmt.Sprintf("User dengan nik %s, tidak aktif. Silahkan hubungi administrator", payload.Nik)
+		response := helper.APIResponseFailure(message, http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// PASTIKAN EMAIL SESUAI DENGAN DENGAN PEMILIK AKUN
+	if detailUser.Status == "Pasien" {
+		detailPasien, _ := uh.UserRepository.CariPasienByNIK(c, payload.Nik)
+
+		if detailPasien.Email != payload.Email {
+			response := helper.APIResponseFailure("Data anda tidak sesuai dengan email tersebut", http.StatusCreated)
+			c.JSON(http.StatusCreated, response)
+			return
+		}
+
+		// KIRIMKAN OTP KE EMAIL TERSEBUT
+		resOPT, err := uh.UserRepository.SendOtpToEmail(c, payload.Nik, payload.Email)
+		if err != nil {
+			response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+			c.JSON(http.StatusCreated, response)
+			return
+		}
+
+		response := helper.APIResponse("Kode OTP berhasil dikirimkan", http.StatusOK, "Ok", resOPT)
+		c.JSON(http.StatusOK, response)
+
+	}
+
+	if detailUser.Status == "Karyawan" {
+		detailKaryawan, _ := uh.UserRepository.CariKaryawanByNIK(c, payload.Nik)
+		if detailKaryawan.Email != payload.Email {
+			response := helper.APIResponseFailure("Data anda tidak sesuai dengan email tersebut", http.StatusCreated)
+			c.JSON(http.StatusCreated, response)
+			return
+		}
+
+		// KIRIMKAN OTP KE EMAIL TERSEBUT
+		resOPT, err := uh.UserRepository.SendOtpToEmail(c, payload.Nik, payload.Email)
+		if err != nil {
+			response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+			c.JSON(http.StatusCreated, response)
+			return
+		}
+
+		response := helper.APIResponse("Kode OTP berhasil dikirimkan", http.StatusOK, "Ok", resOPT)
+		c.JSON(http.StatusOK, response)
+	}
+
+}
+
+// @Summary			Sign In By NIK And ID Devices
+// @Description		Endpoint yand digunakan untuk user Login dengan NIK Serta mengirimkan ID Device Smartphone
+// @Tags			Auth
+// @Accept			json
+// @Produce			json
+// @Param			auth		body		dto.RequesLoginByNIKtHeader		true	"Request Login By NIK In Headear"
+// @Success			200			{object}  	helper.Response
+// @Failure      	201  		{array}  	helper.FailureResponse
+// @Router			/v2/sign-in	[get]
+func (uh *UserHandler) SignInByNikWithDevices(c *gin.Context) {
+	payload := new(dto.RequesLoginWithDevices)
+	err := c.ShouldBindHeader(&payload)
+
+	if err != nil {
+		response := helper.APIResponseFailure("NIK atau Password Tidak Sesuai", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// VALIDASI BY NIK
+	// JIKA NIK TIDAK DITEMUKAN DI TABLE USER,
+	// User dengan nik tersebut belum terdaftar.
+	chekUser, err := uh.UserRepository.CariUserByNIK(c, payload.Nik)
+
+	if err != nil || chekUser.Nik == "" {
+		message := fmt.Sprintf("User dengan nik %s, belum terdaftar", payload.Nik)
+		response := helper.APIResponseFailure(message, http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// VERIFIKASI HASH PASSWORD
+	err = bcrypt.CompareHashAndPassword([]byte(chekUser.Password), []byte(payload.Password))
+	if err != nil {
+		response := helper.APIResponseFailure("Password salah", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	if chekUser.IsActive == "N" {
+		response := helper.APIResponseFailure("Akun tersebut tidak aktif", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// JIKA NIK DITEMUKAN, CHECK STATUS
+	// JIKA STATUS KARYAWAN, JOIN NIK KE kemploye
+
+	// SIMPAN DATA DEVICES, JIKA ID DEVICE, NAMA DEVICES, TOKEN DEVICE DI ISI
+	if len(payload.IDDevice) > 0 || len(payload.NamaDevice) > 0 || len(payload.TokenDevice) > 0 {
+		// SIMPAN DATA DEVICES
+		dev, err := uh.UserRepository.SaveDeviceUser(c, *payload, chekUser.IdUser)
+		if err != nil {
+			fmt.Println(err.Error())
+		}
+		fmt.Print(dev)
+	}
+
+	m := map[string]any{}
+	if chekUser.Status == "Karyawan" {
+		// AMBIL DATA DARI TABLE KEMPLOYE
+		karyawan, _ := uh.UserRepository.CariKaryawanByNIK(c, chekUser.Nik)
+
+		// Generate TOKEN
+		// CHECK SHIFT USER HARI INI
+		shiftUser, _ := uh.UserRepository.GetShiftByNIK(c, payload.Nik)
+
+		token, _ := rest.GenerateTokenUser(chekUser)
+		instansi, _ := uh.UserRepository.IntansiUser(c)
+		karyawan.Token = token["token"]
+		karyawan.Shift = shiftUser.Sift
+		karyawan.RefreshToken = token["refresh_token"]
+
+		if karyawan.Filephoto == "" {
+			karyawan.Filephoto = "images/default_image.png"
+		}
+
+		// Tambahkan data alamat
+		alamat, _ := uh.UserRepository.GetAlamat(c, chekUser.Alamat)
+
+		m["status"] = "Karyawan"
+		m["users"] = karyawan
+		m["instansi"] = instansi
+		m["alamat"] = alamat
+
+	}
+
+	if chekUser.Status == "Pasien" {
+		pasien, _ := uh.UserRepository.CariPasienByNIK(c, chekUser.Nik)
+
+		token, _ := rest.GenerateTokenUser(chekUser)
+		instansi, _ := uh.UserRepository.IntansiUser(c)
+		pasien.Token = token["token"]
+		pasien.RefreshToken = token["refresh_token"]
+		if pasien.LinkFoto == "" {
+			pasien.LinkFoto = "images/default_image.png"
+		}
+
+		// Tambahkan data alamat
+		alamat, _ := uh.UserRepository.GetAlamat(c, chekUser.Alamat)
+
+		m["users"] = pasien
+		m["instansi"] = instansi
+		m["status"] = "Pasien"
+		m["alamat"] = alamat
+	}
+
+	// JIKA STATUS PASIEN, JOIN NIK KE dprofilePasien
+	response := helper.APIResponse("Login berhasil", http.StatusOK, "Ok", m)
+	c.JSON(http.StatusOK, response)
+
+}
+
+// SIGN IN
+// @Summary			Sign In By NIK
+// @Description		Endpoint yand digunakan untuk user Login dengan NIK
+// @Tags			Auth
+// @Accept			json
+// @Produce			json
+// @Param			auth		body		dto.RequesLoginByNIKtHeader		true	"Request Login By NIK In Headear"
+// @Success			200			{object}  	helper.Response
+// @Failure      	201  		{array}  	helper.FailureResponse
+// @Router			/sign-in	[get]
+func (uh *UserHandler) SignInByNik(c *gin.Context) {
+
+	payload := new(dto.RequesLoginByNIKtHeader)
+	err := c.ShouldBindHeader(&payload)
+
+	if err != nil {
+		response := helper.APIResponseFailure("NIK atau Password Tidak Sesuai", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// VALIDASI BY NIK
+	// JIKA NIK TIDAK DITEMUKAN DI TABLE USER,
+	// User dengan nik tersebut belum terdaftar.
+	chekUser, err := uh.UserRepository.CariUserByNIK(c, payload.Nik)
+
+	if err != nil || chekUser.Nik == "" {
+		message := fmt.Sprintf("User dengan nik %s, belum terdaftar", payload.Nik)
+		response := helper.APIResponseFailure(message, http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// VERIFIKASI HASH PASSWORD
+	err = bcrypt.CompareHashAndPassword([]byte(chekUser.Password), []byte(payload.Password))
+	if err != nil {
+		response := helper.APIResponseFailure("Password salah", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	if chekUser.IsActive == "N" {
+		response := helper.APIResponseFailure("Akun tersebut tidak aktif", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// JIKA NIK DITEMUKAN, CHECK STATUS
+	// JIKA STATUS KARYAWAN, JOIN NIK KE kemploye
+	m := map[string]any{}
+
+	if chekUser.Status == "Karyawan" {
+		// AMBIL DATA DARI TABLE KEMPLOYE
+		karyawan, _ := uh.UserRepository.CariKaryawanByNIK(c, chekUser.Nik)
+
+		// Generate TOKEN
+		// CHECK SHIFT USER HARI INI
+		shiftUser, _ := uh.UserRepository.GetShiftByNIK(c, payload.Nik)
+
+		token, _ := rest.GenerateTokenUser(chekUser)
+		instansi, _ := uh.UserRepository.IntansiUser(c)
+		karyawan.Token = token["token"]
+		karyawan.Shift = shiftUser.Sift
+		karyawan.RefreshToken = token["refresh_token"]
+		if karyawan.Filephoto == "" {
+			karyawan.Filephoto = "images/default_image.png"
+		}
+
+		// Tambahkan data alamat
+		alamat, _ := uh.UserRepository.GetAlamat(c, chekUser.Alamat)
+
+		m["status"] = "Karyawan"
+		m["users"] = karyawan
+		m["instansi"] = instansi
+		m["alamat"] = alamat
+
+	}
+
+	if chekUser.Status == "Pasien" {
+		pasien, _ := uh.UserRepository.CariPasienByNIK(c, chekUser.Nik)
+		token, _ := rest.GenerateTokenUser(chekUser)
+		instansi, _ := uh.UserRepository.IntansiUser(c)
+		pasien.Token = token["token"]
+		pasien.RefreshToken = token["refresh_token"]
+
+		if pasien.LinkFoto == "" {
+			pasien.LinkFoto = "images/default_image.png"
+		}
+
+		// Tambahkan data alamat
+		alamat, _ := uh.UserRepository.GetAlamat(c, chekUser.Alamat)
+
+		m["users"] = pasien
+		m["instansi"] = instansi
+		m["status"] = "Pasien"
+		m["alamat"] = alamat
+	}
+
+	// JIKA STATUS PASIEN, JOIN NIK KE dprofilePasien
+	response := helper.APIResponse("Login berhasil", http.StatusOK, "Ok", m)
+	c.JSON(http.StatusOK, response)
+}
+
+// UPLOAD IMAGES USERS
+// @Summary			Upload Photo User
+// @Description		Endpoint yand digunakan untuk mengubah photo user
+// @Accept			multipart/form-data
+// @Tags			Auth
+// @Produce			json
+// @Param			file		formData		file		true	"Form File"
+// @Success			200			{string}  	"urlImage"
+// @Failure      	201  		{array}  	helper.FailureResponse
+// @Failure      	500  		{array}  	helper.FailureResponse
+// @Router			/avatar		[post]
+func (uh *UserHandler) UploadAvatar(c *gin.Context) {
+	file, err := c.FormFile("avatar")
+	if err != nil {
+		response := helper.APIResponseFailure("Failed to upload avatar image", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	userID := c.MustGet("userID").(int)
+	user, _ := uh.UserRepository.GetUserByID(c, userID)
+
+	// DAPATKAN PHOTO SEBELUMNYA, DAN HAPUS
+	if user.Status == "Karyawan" {
+		kempolye, _ := uh.UserRepository.SearchEmploye(c, user.Nik)
+		os.Remove(kempolye.Filephoto)
+	}
+
+	if user.Status == "Pasien" {
+		pasien, _ := uh.UserRepository.CariPasienByNIK(c, user.Nik)
+		os.Remove(pasien.LinkFoto)
+	}
+
+	// TEMPAT PENYIMPANAN GAMBAR
+	path := fmt.Sprintf("images/%d-%s", userID, file.Filename)
+
+	err = c.SaveUploadedFile(file, path)
+	if err != nil {
+		// data := gin.H{"is_uploaded": false}
+		response := helper.APIResponseFailure("Photo gagal diupload", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// UPDATE LINK PROFILE
+	errs := uh.UserUseCase.UpdatePhotoUser(c, user, path)
+	if errs != nil {
+		// data := gin.H{"is_uploaded": false}
+		response := helper.APIResponseFailure("Photo gagal diupload", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	data := gin.H{"urlImage": path}
+	response := helper.APIResponse("Photo berhasil diupload", http.StatusOK, "succes", data)
+	c.JSON(http.StatusOK, response)
 }

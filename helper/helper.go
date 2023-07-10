@@ -1,12 +1,17 @@
 package helper
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"log"
+	"net/http"
+	"os"
 	"path/filepath"
 
 	"github.com/gin-contrib/multitemplate"
 	"github.com/go-playground/validator/v10"
+	"github.com/vonage/vonage-go-sdk"
 	"golang.org/x/crypto/bcrypt"
 	"gopkg.in/gomail.v2"
 )
@@ -23,6 +28,7 @@ type FailureResponse struct {
 type Meta struct {
 	Message string `json:"message"`
 	Code    int    `json:"code"`
+	// Status  string `json:"status"`
 }
 
 func APIResponseFailure(message string, code int) FailureResponse {
@@ -57,8 +63,7 @@ func FormatValidationError(err error) []string {
 	var errors []string
 
 	for _, e := range err.(validator.ValidationErrors) {
-		var message = fmt.Sprintf("%s %v %s", e.Field(), e.Value(), e.Tag())
-		errors = append(errors, message)
+		errors = append(errors, e.Error())
 	}
 
 	return errors
@@ -109,6 +114,72 @@ func SendMail(to string, cc string, otp string) {
 const API_KEY_VONAGE = "59bd523e"
 const API_SECRET_VONAGE = "l2V9LHi4ZWfNWmeU"
 
+// String URIL="https://api.nexmo.com/v1/messages";
+func SendSMS(numberPhone string, kodeOTP string) {
+	message := fmt.Sprintf("JANGAN BERIKAN SMS INI KE SIAPAPUN, KODE OTP ANDA ADALAH : %s", kodeOTP)
+	auth := vonage.CreateAuthFromKeySecret(API_KEY_VONAGE, API_SECRET_VONAGE)
+	smsClient := vonage.NewSMSClient(auth)
+	response, errResp, err := smsClient.Send("RS-OTP", numberPhone, message, vonage.SMSOpts{})
+
+	if err != nil {
+		panic(err)
+	}
+
+	if response.Messages[0].Status == "0" {
+		fmt.Println("Account Balance: " + response.Messages[0].RemainingBalance)
+	} else {
+		fmt.Println("Error code " + errResp.Messages[0].Status + ": " + errResp.Messages[0].ErrorText)
+	}
+
+	fmt.Println("OK")
+}
+
+func SendMessageWA(numberPhone string, kodeOTP string) {
+	message := fmt.Sprintf("JANGAN BERIKAN SMS INI KE SIAPAPUN, KODE OTP ANDA ADALAH  *%s* , _kode ini berlaku dalam 5 menit_", kodeOTP)
+	posturl := "https://api.nexmo.com/v1/messages"
+
+	body := []byte(`{
+		"from": "6281396366337",
+		"to":"` + numberPhone + `",
+		"channel": "whatsapp",
+		"message_type": "template",
+		"whatsapp": {
+		  "policy": "deterministic",
+		  "locale": "id"
+		 },
+	   "template":{
+		   "name": "71e70949_cd31_453e_bacb_47e8967f93c8:kirim_pesan_umum",
+		   "parameters":["` + message + `"]
+		}
+	 }
+	 `)
+
+	bearer := "Bearer " + os.Getenv("WHATSAPP_TOKEN")
+
+	r, err := http.NewRequest("POST", posturl, bytes.NewBuffer(body))
+	if err != nil {
+		panic(err)
+	}
+
+	r.Header.Add("Content-Type", "application/json")
+	r.Header.Set("Authorization", bearer)
+
+	client := &http.Client{}
+	res, err := client.Do(r)
+	if err != nil {
+		panic(err)
+	}
+
+	defer res.Body.Close()
+
+	var ress map[string]interface{}
+
+	json.NewDecoder(res.Body).Decode(&ress)
+
+	fmt.Println("RESPONSE WHATSAPP")
+	fmt.Println(ress)
+}
+
 func LayananPoli(strLayanan string) (strChange string) {
 	if strLayanan == "1" {
 		return "Buka"
@@ -117,7 +188,7 @@ func LayananPoli(strLayanan string) (strChange string) {
 	}
 }
 
-func LoadTemplates(templatesDir string) multitemplate.Renderer {
+func loadTemplates(templatesDir string) multitemplate.Renderer {
 	r := multitemplate.NewRenderer()
 
 	layouts, err := filepath.Glob(templatesDir + "/layouts/*")

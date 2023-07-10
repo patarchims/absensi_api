@@ -3,8 +3,11 @@ package rest
 import (
 	"absensi_api/helper"
 	"absensi_api/modules/user"
+	"encoding/base64"
+	"fmt"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -25,12 +28,11 @@ func NewMiddleware() *jwtMidleware {
 }
 
 func CORSMiddleware() gin.HandlerFunc {
-	allowedHeaders := "Accept, Content-Type, Content-Length, Accept-Encoding, Authorization,X-CSRF-Token"
 	return func(c *gin.Context) {
 		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
 		c.Writer.Header().Set("Access-Control-Allow-Methods", "*")
 		c.Writer.Header().Set("Access-Control-Allow-Headers", "*")
-		c.Writer.Header().Set("Access-Control-Allow-Headers", allowedHeaders)
+
 		if c.Request.Method == "OPTIONS" {
 			c.Writer.Write([]byte("allowed"))
 			return
@@ -39,8 +41,6 @@ func CORSMiddleware() gin.HandlerFunc {
 		c.Next()
 	}
 }
-
-var SecretKey = os.Getenv("SECRET_KEY")
 
 func GlobalErrorHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -53,6 +53,8 @@ func GlobalErrorHandler() gin.HandlerFunc {
 		c.Next()
 	}
 }
+
+var SecretKey = os.Getenv("SECRET_KEY")
 
 // GenerateTokenPair
 func GenerateTokenPair(users user.ApiUser) (map[string]string, error) {
@@ -105,8 +107,8 @@ func GenerateTokenUser(users user.Users) (map[string]string, error) {
 	claims := token.Claims.(jwt.MapClaims)
 	// ENDCODE STRING ID USER
 	// var encodedString = base64.StdEncoding.EncodeToString([]byte(users.ID))
-	// claims["user_id"] = users.IdUser
-	claims["id"] = users.UserId
+	claims["user_id"] = users.IdUser
+	claims["nik"] = users.Nik
 	claims["exp"] = time.Now().Add(time.Hour * 120).Unix()
 
 	// Generate encoded token and send it as response.
@@ -119,7 +121,8 @@ func GenerateTokenUser(users user.Users) (map[string]string, error) {
 	// REFRESH TOKEN NOT USE
 	refreshToken := jwt.New(jwt.SigningMethodHS256)
 	rtClaims := refreshToken.Claims.(jwt.MapClaims)
-	rtClaims["id"] = users.UserId
+	rtClaims["nik"] = users.Nik
+	rtClaims["user_id"] = users.IdUser
 	rtClaims["exp"] = time.Now().Add(time.Hour * 24).Unix()
 
 	resf := ""
@@ -163,7 +166,52 @@ func JwtVerify() gin.HandlerFunc {
 		}
 
 		// SET USER ID
-		userID := string(claim["id"].(string))
+		userID := int(claim["user_id"].(float64))
+		fmt.Println("USer ID")
+		fmt.Println(userID)
+		c.Set("userID", userID)
+
+		c.Next()
+	}
+}
+
+func JwtVerifyOTP() gin.HandlerFunc {
+	return func(c *gin.Context) {
+
+		authHeader := c.GetHeader("Authorization")
+
+		if !strings.Contains(authHeader, "Bearer") {
+			response := helper.APIResponse("Unauthorized", http.StatusUnauthorized, "error", nil)
+			c.AbortWithStatusJSON(http.StatusUnauthorized, response)
+			return
+		}
+
+		tokenString := ""
+		arrayToken := strings.Split(authHeader, " ")
+		if len(arrayToken) == 2 {
+			tokenString = arrayToken[1]
+		}
+
+		data, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
+			return []byte(SecretKey), nil
+		})
+
+		if err != nil {
+			response := helper.APIResponseFailure("Kode OTP Expired", http.StatusCreated)
+			c.AbortWithStatusJSON(http.StatusCreated, response)
+			return
+		}
+
+		claim, ok := data.Claims.(jwt.MapClaims)
+
+		if !ok || !data.Valid {
+			response := helper.APIResponseFailure("Kode OTP Expired", http.StatusCreated)
+			c.AbortWithStatusJSON(http.StatusCreated, response)
+			return
+		}
+
+		// SET USER ID
+		userID := string(claim["userID"].(string))
 		c.Set("userID", userID)
 
 		c.Next()
@@ -179,4 +227,36 @@ func ParseToken(tokenString string) jwt.MapClaims {
 		return nil
 	}
 	return token.Claims.(jwt.MapClaims)
+}
+
+func GenerateUserToken(idUser string) (map[string]string, error) {
+	token := jwt.New(jwt.SigningMethodHS256)
+	claims := token.Claims.(jwt.MapClaims)
+
+	var userID = base64.StdEncoding.EncodeToString([]byte(idUser))
+
+	claims["userID"] = userID
+	claims["exp"] = time.Now().Add(time.Minute * 5).Unix()
+
+	t, err := token.SignedString([]byte(SecretKey))
+	if err != nil {
+		return nil, err
+	}
+
+	// REFRESH TOKEN NOT USE
+	refreshToken := jwt.New(jwt.SigningMethodHS256)
+	rtClaims := refreshToken.Claims.(jwt.MapClaims)
+	rtClaims["userID"] = userID
+	rtClaims["exp"] = time.Now().Add(time.Hour * 24).Unix()
+
+	resf := ""
+	resf, err = refreshToken.SignedString([]byte(SecretKey))
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]string{
+		"token":         t,
+		"refresh_token": resf,
+	}, nil
 }

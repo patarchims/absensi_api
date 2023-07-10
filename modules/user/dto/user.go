@@ -1,91 +1,134 @@
 package dto
 
 type (
-	RegisterUser struct {
-		NIK   string `json:"nik"  binding:"required" bson:"nik"`
-		IDK   string `json:"idKaryawan"  binding:"required" bson:"idKaryawan"`
-		Email string `json:"email"  binding:"required" bson:"email"`
+	RequesLogintHeader struct {
+		Username string `header:"x-username" binding:"required" bson:"x-username"`
+		Password string `header:"x-password" binding:"required" bson:"x-password"`
 	}
 
-	CreateUserAccount struct {
-		KodeModul      string `json:"kodeModul"  binding:"required" bson:"kodeModul"`
-		Email          string `json:"email"  binding:"required" bson:"email"`
-		NIK            string `json:"nik"  binding:"required" bson:"nik"`
-		Password       string `json:"password"  binding:"required" bson:"password"`
-		RepeatPassword string `json:"repeatPassword"  binding:"required" bson:"repeatPassword"`
+	RequesLoginByNIKtHeader struct {
+		Nik      string `header:"x-nik" binding:"required" bson:"x-nik"`
+		Password string `header:"x-password" binding:"required" bson:"x-password"`
 	}
 
-	CreateAccountUser struct {
-		NIK       string `json:"nik"  binding:"required" bson:"nik"`
-		KodeModul string `json:"kodeModul"  binding:"required" bson:"kodeModul"`
-		Password  string `json:"password"  binding:"required" bson:"password"`
-	}
-
-	UserOTPStatus struct {
-		Nik     string `json:"nik" bson:"nik"`
-		IDK     string `json:"idKaryawan" bson:"idKaryawan"`
-		Email   string `json:"email" bson:"email"`
-		KodeOtp string `json:"kodeOtp" bson:"kodeOtp"`
-		Exp     int    `json:"exp" bson:"exp"`
-	}
-
-	UsersResponse struct {
-		Nama         string `json:"nama" bson:"nama"`
-		Email        string `json:"email" bson:"email"`
-		Nik          string `json:"nik" bson:"nik"`
-		NoHp         string `json:"no_hp" bson:"no_hp"`
-		Bagian       string `json:"bagian" bson:"bagian"`
-		KodePoli     string `json:"kodePoli" bson:"kodePoli"`
-		Pelayanan    string `json:"pelayanan" bson:"pelayanan"`
-		UserStatus   string `json:"user_status" bson:"user_status"`
-		UserId       string `json:"user_id" bson:"user_id"`
+	TokenUserResponse struct {
+		KodeOTP      string `json:"kode_otp" bson:"nik"`
 		Token        string `json:"token" bson:"token"`
 		RefreshToken string `json:"refresh_token" bson:"refresh_token"`
-		// AMBIL DARI KPEMPLOYE
-		Alamat       string `json:"alamat" bson:"alamat"`
-		Photo        string `json:"photo" bson:"photo"`
-		JenisKelamin string `json:"jenisKelamin" bson:"jenisKelamin"`
-		TglLahir     string `json:"tglLahir" bson:"tglLahir"`
-		Kota         string `json:"kota" bson:"kota"`
-		Usia         int    `json:"usia" bson:"usia"`
-		Agama        string `json:"agama" bson:"agama"`
-		TglMasuk     string `json:"tglMasuk" bson:"tglMasuk"`
-		StatusKawin  string `json:"statusKawin" bson:"statusKawin"`
-	}
-
-	VerifyOTP struct {
-		Email   string `json:"email" bson:"email"`
-		KodeOtp string `json:"kodeOtp" bson:"kodeOtp"`
-	}
-
-	SignInRequest struct {
-		Email    string `json:"email" bson:"email"`
-		Password string `json:"password" bson:"password"`
-	}
-
-	RequestLoginEmailAndPassword struct {
-		KodeModul string `json:"kodeModul" binding:"required" bson:"kodeModul"`
-		Email     string `json:"email" binding:"required,email" bson:"email"`
-		Password  string `json:"password" binding:"required" bson:"password"`
 	}
 
 	RequesLoginWithDevices struct {
-		Email       string `json:"email" binding:"required,email" bson:"email"`
-		Password    string `json:"password" binding:"required" bson:"password"`
-		IDDevice    string `json:"iddevice" binding:"omitempty" bson:"iddevice"`
-		NamaDevice  string `json:"namadevice" binding:"omitempty" bson:"namadevice"`
-		TokenDevice string `json:"tokendevice" binding:"omitempty" bson:"tokendevice"`
+		Nik         string `header:"x-nik" binding:"required" bson:"x-nik"`
+		Password    string `header:"x-password" binding:"required" bson:"x-password"`
+		IDDevice    string `header:"x-iddevice" binding:"omitempty" bson:"x-iddevice"`
+		NamaDevice  string `header:"x-namadevice" binding:"omitempty" bson:"x-namadevice"`
+		TokenDevice string `header:"x-tokendevice" binding:"omitempty" bson:"x-tokendevice"`
 	}
 
-	RequestCheckToken struct {
-		Token string `header:"x-token" binding:"required" bson:"token"`
+	RequestLupaPassword struct {
+		Nik   string `json:"nik"  binding:"required" bson:"nik"`
+		Email string `json:"email"  binding:"required" bson:"email"`
 	}
 
-	RequestSearchKaryawan struct {
-		Params string `json:"params" binding:"required" bson:"params"`
+	RequestCekTokenHeader struct {
+		Token string `header:"x-token" binding:"required" bson:"x-token"`
 	}
 
-	RequestActivatedCode struct {
-		ActivatedCode string `json:"activated_code"  binding:"required" bson:"activated_code"`
+	RequestOTPVerifikasi struct {
+		Nik     string `json:"nik"  binding:"required" bson:"nik"`
+		KodeOTP string `json:"kodeOTP"  binding:"required" bson:"kodeOTP"`
+	}
+
+	RequestCreateAccount struct {
+		Nik         string `json:"nik"  binding:"required" bson:"nik"`
+		NewPassword string `json:"newPassword"  binding:"required" bson:"newPassword"`
+		Nohp        string `json:"noHP"  binding:"omitempty" bson:"noHP, omitemty"`
+		Email       string `json:"email"  binding:"omitempty,email" bson:"email"`
+		UserStatus  string `json:"userStatus"  binding:"required" bson:"userStatus"`
+	}
+
+	RequestRegiterUser struct {
+		Nik   string `json:"nik"  binding:"required" bson:"nik"`
+		Nohp  string `json:"noHP"  binding:"omitempty" bson:"noHP, omitempty"`
+		Email string `json:"email"  binding:"omitempty,email" bson:"email"`
+	}
+
+	ReqVerifyOTP struct {
+		KodeOTP string `json:"kode_otp"  binding:"required"`
+	}
+
+	ReqVerifikasiData struct {
+		Nik   string `json:"nik"  binding:"required" bson:"nik"`
+		Email string `json:"email"  binding:"email" bson:"email"`
+	}
+
+	RequsetResendOTP struct {
+		Nik   string `json:"nik"  binding:"required" bson:"nik"`
+		Nohp  string `json:"noHP"  binding:"omitempty" bson:"noHP"`
+		Email string `json:"email"  binding:"omitempty,email" bson:"email, omitempty"`
+	}
+
+	RequestCariPasien struct {
+		Nik string `json:"nik"  binding:"required" bson:"nik"`
+	}
+
+	RequestHistoryAbsensi struct {
+		Bulan string `json:"bulan"  binding:"required" bson:"bulan"`
+		Tahun string `json:"tahun"  binding:"required" bson:"tahun"`
+	}
+
+	RequestUpdatePassword struct {
+		OldPassword string `json:"oldPassword"  binding:"required" bson:"oldPassword"`
+		NewPassword string `json:"newPassword" validate:"required,min=2,max=100" bson:"newPassword"`
+	}
+
+	CreateNewPasswordByNIK struct {
+		NewPassword string `json:"newPassword"  binding:"required" bson:"newPassword"`
+		Nik         string `json:"nik"  binding:"required" bson:"nik"`
+	}
+
+	RequestAbsenMasuk struct {
+		JamMasuk string `json:"jam_masuk"  binding:"required" bson:"jam_masuk"`
+		Shift    string `json:"shift"  binding:"required" bson:"shft"`
+		Tanggal  string `json:"tanggal"  binding:"required" bson:"tanggal"`
+	}
+
+	RequestAbsenKeluar struct {
+		JamKeluar string `json:"jam_keluar"  binding:"required" bson:"jam_keluar"`
+		Shift     string `json:"shift"  binding:"required" bson:"shift"`
+		Tanggal   string `json:"tanggal"  binding:"required" bson:"tanggal"`
+	}
+
+	RequestUpdateProfil struct {
+		Nama         string `json:"nama"  binding:"required" bson:"nama"`
+		JenisKelamin string `json:"jenisKelamin"  binding:"required" bson:"jenisKelamin"`
+		Alamat       string `json:"alamat"  binding:"omitempty" bson:"alamat"`
+		TglLahir     string `json:"tglLahir"  binding:"omitempty" bson:"tglLahir"`
+		Hp           string `json:"hp"  binding:"omitempty" bson:"hp"`
+		Prov         string `json:"provinsi"  binding:"omitempty" bson:"provinsi"`
+		Kec          string `json:"kecamatan"  binding:"omitempty" bson:"kecamatan"`
+		Kel          string `json:"kelurahan"  binding:"omitempty" bson:"kelurahan"`
+		Kab          string `json:"kabupaten"  binding:"omitempty" bson:"kabupaten"`
+		RtRw         string `json:"rtRW" binding:"omitempty" bson:"rtRw"`
+	}
+
+	UserOTPStatus struct {
+		Nik        string `json:"nik" bson:"nik"`
+		Email      string `json:"email" bson:"email"`
+		NoHP       string `json:"noHP" bson:"noHP"`
+		UserStatus string `json:"userStatus" bson:"userStatus"`
+		KodeOtp    string `json:"kodeOtp" bson:"kodeOtp"`
+		Exp        int    `json:"exp" bson:"exp"`
+	}
+
+	RequestAlamatUser struct {
+		Alamat     string  `json:"alamat"  binding:"required" bson:"alamat"`
+		Keterangan string  `json:"keterangan"  binding:"required" bson:"keterangan"`
+		Latt       float64 `json:"lat"  binding:"required" bson:"lat"`
+		Long       float64 `json:"long"  binding:"required" bson:"long"`
+	}
+
+	RequestDeleteAlamat struct {
+		ID int `json:"id_alamat"  binding:"required" bson:"id_alamat"`
 	}
 )

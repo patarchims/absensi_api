@@ -12,14 +12,14 @@ type RegionalHandler struct {
 	RegionalRepo entity.RegionalRepository
 }
 
-// @Summary		Data Regional Kelurahan By Kecamatan
-// @Description	Data master regional kelurahan by kecamatan
+// @Summary			Get Data Kelurahan Dengan Kecamatan
+// @Description		Endpoint yand mendapatkan data Keluarahan dengan Kecamatan
 // @Tags			Regional
-// @Produce		json
-// @Accept			*/*
-// @securityDefinitions.apikey ApiKeyAuth
-// @Success		200		{object}	[]regional.KeluarahanModel
-// @Router			/kelurahan-kec/:namaKec{namakecamatan}/ [get]
+// @Produce			json
+// @Success			200								{object}  		[]regional.KeluarahanModel
+// @Failure      	201  							{array}  		helper.FailureResponse
+// @Failure      	202  							string  		"Data Kosong"
+// @Router			/kelurahan-kec/{namaKecamatan}	[get]
 func (dh *RegionalHandler) GetKelurahanByKec(c *gin.Context) {
 	namaKec := c.Param("namaKec")
 	list, err := dh.RegionalRepo.GetKelurahanByKec(c, namaKec)
@@ -39,14 +39,14 @@ func (dh *RegionalHandler) GetKelurahanByKec(c *gin.Context) {
 	c.JSON(http.StatusOK, response)
 }
 
-// @Summary		Data Regional Kabupaten Dan Kecamatan
-// @Description	Data master regional kabupaten dan kecamatan
+// @Summary			Get Data Kabupaten dan kecamatan
+// @Description		Endpoint yand mendapatkan data kabupaten dan kecamatan
 // @Tags			Regional
-// @Produce		json
-// @Accept			*/*
-// @securityDefinitions.apikey ApiKeyAuth
-// @Success		200		{object}	[]regional.KecAndKab
-// @Router			/kecamatan-kab/:namaKab{namaKabupaten}/ [get]
+// @Produce			json
+// @Success			200					{object}  	 []regional.KecAndKab
+// @Failure      	201  				{array}  	helper.FailureResponse
+// @Failure      	202  				string  	"Data Kosong"
+// @Router			/kecamatan-kab/{namaKab}	[get]
 func (dh *RegionalHandler) GetKabAndKec(c *gin.Context) {
 	namaKab := c.Param("namaKab")
 	list, err := dh.RegionalRepo.GetKabAndKec(c, namaKab)
@@ -66,14 +66,14 @@ func (dh *RegionalHandler) GetKabAndKec(c *gin.Context) {
 	c.JSON(http.StatusOK, response)
 }
 
-// @Summary		Data Regional Provisi Dan Kabupatan
-// @Description	Data master regional
+// @Summary			Get Data Provinsi Dan Kabupaten
+// @Description		Endpoint yand mendapatkan data provinsi dan kabupaten
 // @Tags			Regional
-// @Produce		json
-// @Accept			*/*
-// @securityDefinitions.apikey ApiKeyAuth
-// @Success		200		{object}	[]regional.ProvAndKab
-// @Router			/prov-kab/:namaProv{namaProv}/ [get]
+// @Produce			json
+// @Success			200					{object}  	 []regional.ProvAndKab
+// @Failure      	201  				{array}  	helper.FailureResponse
+// @Failure      	202  				string  	"Data Kosong"
+// @Router			/prov-kab/{namaProvinsi}}	[get]
 func (dh *RegionalHandler) GetProvAndKab(c *gin.Context) {
 	namaProv := c.Param("namaProv")
 	list, err := dh.RegionalRepo.GetProvAndKab(c, namaProv)
@@ -93,14 +93,13 @@ func (dh *RegionalHandler) GetProvAndKab(c *gin.Context) {
 	c.JSON(http.StatusOK, response)
 }
 
-// @Summary		Data Regional
-// @Description	Data master regional
+// @Summary			Get All Provinsi
+// @Description		Endpoint yand digunakan untuk mendapatkan data provinsi
 // @Tags			Regional
-// @Produce		json
-// @Accept			*/*
-// @securityDefinitions.apikey ApiKeyAuth
-// @Success		200		{object}	 []regional.Provinsi
-// @Router			/provinsi/ [get]
+// @Produce			json
+// @Success			200				{object}  	[]regional.Provinsi
+// @Failure      	201  			{array}  	helper.FailureResponse
+// @Router			/provinsi 	[get]
 func (dh *RegionalHandler) GetAllProvinsi(c *gin.Context) {
 
 	list, err := dh.RegionalRepo.GetAllProvinsi(c)

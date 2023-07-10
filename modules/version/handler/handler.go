@@ -1,0 +1,33 @@
+package handler
+
+import (
+	"absensi_api/helper"
+	"absensi_api/modules/version/entity"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+)
+
+type VersionHandler struct {
+	VersionRepo entity.VersionRepository
+}
+
+// @Summary			Get Data Versin
+// @Description		Endpoint yand digunakan untuk mendapatkan data versi aplikasi mobile admisi
+// @Tags			Library
+// @Produce			json
+// @Success			200				{object}  	helper.Response
+// @Failure      	201  			{array}  	helper.FailureResponse
+// @Router			/version		[get]
+func (uh *VersionHandler) GetVersion(c *gin.Context) {
+
+	value, err := uh.VersionRepo.GetVersion(c)
+	if err != nil {
+		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	response := helper.APIResponse("Ok", http.StatusOK, "Ok", value)
+	c.JSON(http.StatusOK, response)
+}

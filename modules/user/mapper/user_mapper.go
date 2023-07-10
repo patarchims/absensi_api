@@ -1,7 +1,6 @@
 package mapper
 
 import (
-	"absensi_api/modules/lib"
 	"absensi_api/modules/user"
 	"absensi_api/modules/user/dto"
 	"absensi_api/modules/user/entity"
@@ -11,42 +10,48 @@ type UserMapperImpl struct{}
 
 func NewUserMapperImple() entity.IUserMapper { return &UserMapperImpl{} }
 
-func (a *UserMapperImpl) ToSendOTP(data user.OTPUser, email string, req dto.RegisterUser) (value dto.UserOTPStatus) {
+func (a *UserMapperImpl) ToUserModel(data user.ApiUser) (value user.User) {
+	return user.User{
+		UserName:   data.Username,
+		Photo:      data.Photo,
+		Nama:       data.Nama,
+		Status:     data.Status,
+		Norm:       data.Norm,
+		Nik:        data.Nik,
+		Noka:       data.Noka,
+		Bpjs:       data.Bpjs,
+		Alamat:     data.Alamat,
+		Jk:         data.Jk,
+		TglLahir:   data.TglLahir,
+		Hp:         data.Hp,
+		Prov:       data.Prov,
+		Kota:       data.Kota,
+		Kel:        data.Kel,
+		Rt:         data.Rt,
+		Rw:         data.Rw,
+		NamaBagian: data.NamaBagian,
+		Shift:      data.Shift,
+	}
+}
+
+func (a *UserMapperImpl) ToSendOTP(data user.KodeOtp, userStatus string, email string, noHP string) (value dto.UserOTPStatus) {
 	return dto.UserOTPStatus{
-		Nik:     req.NIK,
-		IDK:     req.IDK,
-		KodeOtp: data.KodeOtp,
-		Exp:     data.Exp,
-		Email:   email,
+		Nik:        data.Nik,
+		UserStatus: userStatus,
+		KodeOtp:    data.KodeOtp,
+		Exp:        data.Exp,
+		Email:      email,
+		NoHP:       noHP,
 	}
 
 }
 
-func (a *UserMapperImpl) ToUserResponse(data user.Users, token string, refreshToken string, pelayanan lib.KPelayanan) (value dto.UsersResponse) {
-	if data.Filephoto == "" || data.Filephoto == "-" {
-		data.Filephoto = "images/default_image.png"
+func (a *UserMapperImpl) ToTokenUserResponse(data user.OTPUser, token string, refreshToken string) (value dto.TokenUserResponse) {
+
+	return dto.TokenUserResponse{
+		KodeOTP:      data.KodeOtp,
+		Token:        token,
+		RefreshToken: refreshToken,
 	}
 
-	return dto.UsersResponse{
-		Nama:         data.Nama,
-		KodePoli:     pelayanan.KdBag,
-		Email:        data.Email,
-		Nik:          data.Nik,
-		NoHp:         data.NoHp,
-		UserStatus:   data.UserStatus,
-		UserId:       data.UserId,
-		Token:        token,
-		Bagian:       pelayanan.Bagian,
-		Pelayanan:    pelayanan.Pelayanan,
-		RefreshToken: refreshToken,
-		Alamat:       data.Alamat,
-		JenisKelamin: data.Jeniskelamin,
-		Photo:        data.Filephoto,
-		TglLahir:     data.Tgllahir.Format("2006-01-02"),
-		Usia:         data.Usia,
-		StatusKawin:  data.Status,
-		TglMasuk:     data.Tglmasuk.String(),
-		Agama:        data.Agama,
-		Kota:         data.Kota,
-	}
 }
