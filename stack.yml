@@ -1,0 +1,11 @@
+provider:
+  name: openfaas
+  gateway: http://localhost:8080
+
+functions:
+  my-function:
+    lang: golang
+    handler: ./handler
+    image: hms-api
+    environment:
+      write_debug: "true"

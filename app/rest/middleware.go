@@ -1,0 +1,182 @@
+package rest
+
+import (
+	"absensi_api/helper"
+	"absensi_api/modules/user"
+	"net/http"
+	"os"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v4"
+)
+
+type Middleware interface {
+	GenerateToken(users user.ApiUser) (map[string]string, error)
+	JwtVerify() gin.Context
+	ParseToken(tokenString string) jwt.MapClaims
+}
+
+type jwtMidleware struct {
+}
+
+func NewMiddleware() *jwtMidleware {
+	return &jwtMidleware{}
+}
+
+func CORSMiddleware() gin.HandlerFunc {
+	allowedHeaders := "Accept, Content-Type, Content-Length, Accept-Encoding, Authorization,X-CSRF-Token"
+	return func(c *gin.Context) {
+		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
+		c.Writer.Header().Set("Access-Control-Allow-Methods", "*")
+		c.Writer.Header().Set("Access-Control-Allow-Headers", "*")
+		c.Writer.Header().Set("Access-Control-Allow-Headers", allowedHeaders)
+		if c.Request.Method == "OPTIONS" {
+			c.Writer.Write([]byte("allowed"))
+			return
+		}
+
+		c.Next()
+	}
+}
+
+var SecretKey = os.Getenv("SECRET_KEY")
+
+func GlobalErrorHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		defer func() {
+			if err := recover(); err != nil {
+				response := helper.APIResponseFailure("Internal Server Error", http.StatusInternalServerError)
+				c.JSON(http.StatusInternalServerError, response)
+			}
+		}()
+		c.Next()
+	}
+}
+
+// GenerateTokenPair
+func GenerateTokenPair(users user.ApiUser) (map[string]string, error) {
+	// Create token
+	token := jwt.New(jwt.SigningMethodHS256)
+
+	// Set claims
+	// This is the information which frontend can use
+	// The backend can also decode the token and get admin etc.
+	claims := token.Claims.(jwt.MapClaims)
+	// ENDCODE STRING ID USER
+	// var encodedString = base64.StdEncoding.EncodeToString([]byte(users.ID))
+	claims["user_id"] = users.ID
+	claims["username"] = users.Username
+	claims["exp"] = time.Now().Add(time.Hour * 24).Unix()
+
+	// Generate encoded token and send it as response.
+	// The signing string should be secret (a generated UUID works too)
+	t, err := token.SignedString([]byte(SecretKey))
+	if err != nil {
+		return nil, err
+	}
+
+	// REFRESH TOKEN NOT USE
+	refreshToken := jwt.New(jwt.SigningMethodHS256)
+	rtClaims := refreshToken.Claims.(jwt.MapClaims)
+	rtClaims["username"] = users.Username
+	rtClaims["user_id"] = users.ID
+	rtClaims["exp"] = time.Now().Add(time.Hour * 360).Unix()
+
+	resf := ""
+	resf, err = refreshToken.SignedString([]byte(SecretKey))
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]string{
+		"token":         t,
+		"refresh_token": resf,
+	}, nil
+}
+
+func GenerateTokenUser(users user.Users) (map[string]string, error) {
+	// Create token
+	token := jwt.New(jwt.SigningMethodHS256)
+
+	// Set claims
+	// This is the information which frontend can use
+	// The backend can also decode the token and get admin etc.
+	claims := token.Claims.(jwt.MapClaims)
+	// ENDCODE STRING ID USER
+	// var encodedString = base64.StdEncoding.EncodeToString([]byte(users.ID))
+	// claims["user_id"] = users.IdUser
+	claims["id"] = users.UserId
+	claims["exp"] = time.Now().Add(time.Hour * 120).Unix()
+
+	// Generate encoded token and send it as response.
+	// The signing string should be secret (a generated UUID works too)
+	t, err := token.SignedString([]byte(SecretKey))
+	if err != nil {
+		return nil, err
+	}
+
+	// REFRESH TOKEN NOT USE
+	refreshToken := jwt.New(jwt.SigningMethodHS256)
+	rtClaims := refreshToken.Claims.(jwt.MapClaims)
+	rtClaims["id"] = users.UserId
+	rtClaims["exp"] = time.Now().Add(time.Hour * 24).Unix()
+
+	resf := ""
+	resf, err = refreshToken.SignedString([]byte(SecretKey))
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]string{
+		"token":         t,
+		"refresh_token": resf,
+	}, nil
+}
+
+func JwtVerify() gin.HandlerFunc {
+	return func(c *gin.Context) {
+
+		type requestHeader struct {
+			Token string `header:"x-token" binding:"required"`
+		}
+
+		r := new(requestHeader)
+		c.ShouldBindHeader(&r)
+
+		data, err := jwt.Parse(r.Token, func(token *jwt.Token) (interface{}, error) {
+			return []byte(SecretKey), nil
+		})
+
+		if err != nil {
+			response := helper.APIResponseFailure("Token Expired", http.StatusCreated)
+			c.AbortWithStatusJSON(http.StatusCreated, response)
+			return
+		}
+
+		claim, ok := data.Claims.(jwt.MapClaims)
+
+		if !ok || !data.Valid {
+			response := helper.APIResponseFailure("Token Expired", http.StatusCreated)
+			c.AbortWithStatusJSON(http.StatusCreated, response)
+			return
+		}
+
+		// SET USER ID
+		userID := string(claim["id"].(string))
+		c.Set("userID", userID)
+
+		c.Next()
+	}
+}
+
+func ParseToken(tokenString string) jwt.MapClaims {
+	//Parse token
+	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
+		return []byte(SecretKey), nil
+	})
+	if err != nil {
+		return nil
+	}
+	return token.Claims.(jwt.MapClaims)
+}
