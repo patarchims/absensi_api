@@ -15,24 +15,39 @@ type UserUseCase interface {
 	ChangePassword(ctx context.Context, userID int, req dto.RequestUpdatePassword) (err error)
 	VerifikasiData(ctx context.Context, req dto.ReqVerifikasiData) (res user.OTPUser, err error)
 	ResendKodeOTP(ctx context.Context, emailString string, userID string, nikUser string) (res user.OTPUser, err error)
+	CreateAccountUser(ctx context.Context, idOTP string, req dto.ReqCreateAccountUser) (res user.UserModel, err error)
+	SaveAreaAbsensi(ctx context.Context, userID string, req dto.ReqSaveAreaAbsensi) (res user.KemployModel, err error)
+
+	SignInNiWithDeviceUser(ctx context.Context, req dto.RequestLoginWithDevices) (res user.KemployModel, err error)
+	UserSersion(ctx context.Context, userID string) (res user.KemployModel, err error)
+	AbsensiMasuk(ctx context.Context, req dto.RequestAbsensiMasuk, userID string) (res user.AbsesiModel, err error)
+	AbsensiKeluar(ctx context.Context, req dto.RequestAbsensiKeluar, userID string) (res user.AbsesiModel, err error)
 }
 
 // UserRepository
 type UserRepository interface {
 	// SEARCH USER PADA TABLE vicore_absensi.user
 	SearchUserByNik(ctx context.Context, nik string) (res user.UserModel, err error)
+	SearchUserByID(c context.Context, userID string) (res user.UserModel, err error)
 	OTPVerify(ctx context.Context, kodeOTP string, idOTP string) (res user.OTPUser, err error)
+	UpdateKodeLokasiKemploy(ctx context.Context, nik string, kodeLokasi string) (res user.KemployModel, err error)
+	AbsensiKeluar(ctx context.Context, userID string, req dto.RequestAbsensiKeluar) (res user.AbsesiModel, err error)
+	TakeAbsensiUser(ctx context.Context, userID string, tanggal string) (res user.AbsesiModel, err error)
+
+	SearhUserByNIK(ctx context.Context, nik string) (res user.UserModel, err error)
+	GetAbsensiByDate(ctx context.Context, tanggal string, userID string) (res user.AbsesiModel, err error)
+	InserAbsensiMasuk(ctx context.Context, userID string, req dto.RequestAbsensiMasuk) (res user.AbsesiModel, err error)
 	// Search user hrd pada kemploy
 	SearchUserKemploy(ctx context.Context, nik string) (res user.KemployModel, err error)
 	SaveOPT(ctx context.Context, email string, kodeOPT string, nikUser string) (opt user.OTPUser, err error)
 	FindOTPByID(ctx context.Context, idOTP string) (res user.OTPUser, err error)
+	InsertDataUser(ctx context.Context, data user.UserModel) (res user.UserModel, err error)
 
 	GetByID(ctx context.Context, userID int) (res user.ApiUser, err error)
 	GetUserByID(ctx context.Context, userID int) (res user.Users, err error)
 	UpdatePasswordUser(ctx context.Context, newPassword string, userDetail user.Users) (err error)
 	SendOtpToEmail(ctx context.Context, strNIK string, strEmail string) (res user.KodeOtp, err error)
 	UpdatePasswordUserByNIK(ctx context.Context, newPassword string, nik string) (err error)
-
 	RiwayatAbsenWithLimit(ctx context.Context, userID int) (res []user.Absensi, err error)
 
 	SaveDeviceUser(ctx context.Context, req dto.RequesLoginWithDevices, idUser int) (res user.ProfilePasien, err error)
@@ -88,4 +103,6 @@ type IUserMapper interface {
 	ToUserModel(data user.ApiUser) (value user.User)
 	ToSendOTP(data user.KodeOtp, userStatus string, email string, noHP string) (value dto.UserOTPStatus)
 	ToTokenUserResponse(data user.OTPUser, token string, refreshToken string) (value dto.TokenUserResponse)
+	ToTokenResponse(token string, refreshToken string) (value dto.TokenResponse)
+	ToAbsensiResponse(data user.AbsesiModel) (value dto.UserAbsensiResponse)
 }

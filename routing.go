@@ -37,38 +37,45 @@ func (s *Service) RoutingAndListen() {
 
 	api := router.Group("app")
 	apiPublic := api.Group("")
-	apiPublicV2 := api.Group("/v2")
+	// apiPublicV2 := api.Group("/v2")
 
 	// API PROTECTED
 	apiProtected := api.Group("")
 	apiProtectedOTP := api.Group("")
-	apiProtected.Use(rest.JwtVerify())
+	apiProtected.Use(rest.JwtVerifyProtected())
 	apiProtectedOTP.Use(rest.JwtVerifyOTP())
 
 	// API PROTECTED ABSENSI
-	apiProtected.POST("/absen-masuk", s.UserHandler.AbsenMasuk)
-	apiProtected.POST("/absen-keluar", s.UserHandler.AbsenKeluar)
+	apiProtected.POST("/absen-masuk", s.UserHandler.AbsensiMasuk)
+	apiProtected.POST("/absen-keluar", s.UserHandler.AbsensiKeluar)
 	apiProtected.POST("/history-absen", s.UserHandler.HistoryAbsen)
 
 	// VERSI APLIKASI
+	// GET LOKASI ABSENSI
+	// SIMPAN AREA ABSENSI
 	apiPublic.GET("/version", s.VersionHandler.GetVersion)
+	apiPublic.GET("/lokasi-absensi", s.AcctHandler.GetLokasiCabang)
+	apiProtectedOTP.POST("/save-area-absensi", s.UserHandler.SaveAreaAbsensi)
 
 	// REGISTRASI USER
+	// CRATE AKUN BY PASSWORD
 	apiPublic.POST("/verifikasi-data", s.UserHandler.VerifikasiData)
 	apiProtectedOTP.POST("/resend-otp", s.UserHandler.ResendKodeOTP)
 	apiProtectedOTP.POST("/verify-otp", s.UserHandler.VerifyKodeOtp)
-	// apiPublic.POST("/send-otp", s.UserHandler.SendOTP)
-	// 	VERIFIKASI DATA
+	apiProtectedOTP.POST("/create-account-user", s.UserHandler.CreateAccountUser)
 
+	// AUTH
+	apiPublic.POST("/sign-in", s.UserHandler.SignInNiWithDeviceUser)
+	apiProtected.POST("/session", s.UserHandler.UserSession)
+	apiProtected.GET("/last-absen", s.UserHandler.LastAbsensi)
+
+	// NEW AUTHENTICATION
+	// NEW ABSENSI
+
+	// AUTHENTICATION
 	// API FOR AUTH
 	apiProtected.POST("/avatar", s.UserHandler.UploadAvatar)
 	apiProtected.POST("/update-profile", s.UserHandler.UpdateUser)
-
-	// AUTH
-	apiPublic.GET("/sign-in", s.UserHandler.SignInByNik)
-	apiPublicV2.GET("/sign-in", s.UserHandler.SignInByNikWithDevices)
-	apiProtected.POST("/session", s.UserHandler.Session)
-	apiProtected.GET("/last-absen", s.UserHandler.LastAbsensi)
 
 	apiPublic.POST("/lupa-password", s.UserHandler.LupaPassword)
 	apiPublic.POST("/register", s.UserHandler.Register)

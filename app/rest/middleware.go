@@ -175,6 +175,49 @@ func JwtVerify() gin.HandlerFunc {
 	}
 }
 
+func JwtVerifyProtected() gin.HandlerFunc {
+	return func(c *gin.Context) {
+
+		authHeader := c.GetHeader("Authorization")
+
+		if !strings.Contains(authHeader, "Bearer") {
+			response := helper.APIResponse("Unauthorized", http.StatusUnauthorized, "error", nil)
+			c.AbortWithStatusJSON(http.StatusUnauthorized, response)
+			return
+		}
+
+		tokenString := ""
+		arrayToken := strings.Split(authHeader, " ")
+		if len(arrayToken) == 2 {
+			tokenString = arrayToken[1]
+		}
+
+		data, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
+			return []byte(SecretKey), nil
+		})
+
+		if err != nil {
+			response := helper.APIResponseFailure("Token expired", http.StatusCreated)
+			c.AbortWithStatusJSON(http.StatusCreated, response)
+			return
+		}
+
+		claim, ok := data.Claims.(jwt.MapClaims)
+
+		if !ok || !data.Valid {
+			response := helper.APIResponseFailure("Token expired", http.StatusCreated)
+			c.AbortWithStatusJSON(http.StatusCreated, response)
+			return
+		}
+
+		// SET USER ID
+		userID := string(claim["userID"].(string))
+		c.Set("userID", userID)
+
+		c.Next()
+	}
+}
+
 func JwtVerifyOTP() gin.HandlerFunc {
 	return func(c *gin.Context) {
 

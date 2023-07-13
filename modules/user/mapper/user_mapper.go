@@ -45,11 +45,28 @@ func (a *UserMapperImpl) ToSendOTP(data user.KodeOtp, userStatus string, email s
 	}
 
 }
+func (a *UserMapperImpl) ToAbsensiResponse(data user.AbsesiModel) (value dto.UserAbsensiResponse) {
+	return dto.UserAbsensiResponse{
+		JamKeluar: data.JamKeluar,
+		JamMasuk:  data.JamMasuk,
+		Tanggal:   data.Tanggal,
+	}
+
+}
 
 func (a *UserMapperImpl) ToTokenUserResponse(data user.OTPUser, token string, refreshToken string) (value dto.TokenUserResponse) {
 
 	return dto.TokenUserResponse{
 		KodeOTP:      data.KodeOtp,
+		Token:        token,
+		RefreshToken: refreshToken,
+	}
+
+}
+
+func (a *UserMapperImpl) ToTokenResponse(token string, refreshToken string) (value dto.TokenResponse) {
+
+	return dto.TokenResponse{
 		Token:        token,
 		RefreshToken: refreshToken,
 	}

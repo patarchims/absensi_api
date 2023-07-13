@@ -2,14 +2,17 @@ package helper
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 
 	"github.com/gin-contrib/multitemplate"
+	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
 	"github.com/vonage/vonage-go-sdk"
 	"golang.org/x/crypto/bcrypt"
@@ -69,10 +72,23 @@ func FormatValidationError(err error) []string {
 	return errors
 }
 
+func ValidasiTanggal(req string) (isTrue bool) {
+	value := "((19|20)\\d\\d)-(0?[1-9]|1[012])-(0?[1-9]|[12][0-9]|3[01])"
+	re := regexp.MustCompile(value)
+	return re.MatchString(req)
+}
+
 // Hash - Hash password using Bcrypt
 func Hash(password string) (string, error) {
 	bytes, err := bcrypt.GenerateFromPassword([]byte(password), 14)
 	return string(bytes), err
+}
+
+func GetUserIDByToken(c *gin.Context) (user string) {
+	userID := c.MustGet("userID")
+	var decodedByte, _ = base64.StdEncoding.DecodeString(userID.(string))
+	var decodedString = string(decodedByte)
+	return decodedString
 }
 
 // CheckHash - Check if password and hash password is valid

@@ -29,6 +29,11 @@ import (
 	handlerVersion "absensi_api/modules/version/handler"
 	repositoryVersion "absensi_api/modules/version/repository"
 
+	// ACCT
+	handlerAcct "absensi_api/modules/accouting/handler"
+	repositoryAcct "absensi_api/modules/accouting/repository"
+	usecaseAcct "absensi_api/modules/accouting/usecase"
+
 	"github.com/joho/godotenv"
 )
 
@@ -41,6 +46,7 @@ type Service struct {
 	AntrianHandler   *handlerAntrian.AntrianHandler
 	ObrolanHandler   *handlerObrolan.ObrolanHandler
 	FarmasiHandler   *handlerFarmasi.FarmasiHandler
+	AcctHandler      *handlerAcct.ActHandler
 }
 
 func RunApplication() {
@@ -62,6 +68,7 @@ func RunApplication() {
 	repoAntrian := repositoryAntrian.NewAntrianRepository(db)
 	repoObrolan := repositoryObrolan.ObrolanRepository(db)
 	repoFarmasi := repoFarmasi.NewFarmasiRepository(db)
+	repoAcct := repositoryAcct.NewAcctRepository(db)
 
 	// MAPPER
 	um := userMapper.NewUserMapperImple()
@@ -73,6 +80,7 @@ func RunApplication() {
 	au := antrianUseCase.NewAntrianUseCase(repoAntrian, mapperAntrian)
 	ou := obrolanUseCase.NewObrolanUseCase(repoObrolan)
 	fu := farmasiUseCase.FarmasiUseCase(repoFarmasi, mapperFarmasi)
+	ua := usecaseAcct.NewAcctUseCase(repoAcct)
 
 	// HANDLER
 	userHandler := handlerUser.UserHandler{UserUseCase: uu, UserMapperImpl: um, UserRepository: repoUser}
@@ -83,6 +91,7 @@ func RunApplication() {
 	regionalHandler := handlerRegional.RegionalHandler{RegionalRepo: repoRegional}
 	antrianHandler := handlerAntrian.AntrianHandler{AntrianUseCase: au, AntrianRepository: repoAntrian, IAntrianMapper: mapperAntrian}
 	farmasiHandler := handlerFarmasi.FarmasiHandler{FarmasiUseCase: fu, FarmasiRepository: repoFarmasi, IFarmasiMapper: mapperFarmasi}
+	acctHandler := handlerAcct.ActHandler{AcctUseCase: ua, AcctRepository: repoAcct}
 
 	service := &Service{
 		UserHandler:      &userHandler,
@@ -93,6 +102,7 @@ func RunApplication() {
 		AntrianHandler:   &antrianHandler,
 		ObrolanHandler:   &obrolanHandler,
 		FarmasiHandler:   &farmasiHandler,
+		AcctHandler:      &acctHandler,
 	}
 
 	// ROUTING APP

@@ -202,6 +202,22 @@ func (uh *UserHandler) CheckToken(c *gin.Context) {
 
 }
 
+func (uh *UserHandler) UserSession(c *gin.Context) {
+	// GET USER ID DARI TOKEN
+	userID := helper.GetUserIDByToken(c)
+
+	user, err := uh.UserUseCase.UserSersion(c, userID)
+
+	if err != nil {
+		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	response := helper.APIResponse("Ok", http.StatusOK, "Ok", user)
+	c.JSON(http.StatusOK, response)
+}
+
 // @Summary			Session
 // @Description		Endpoint yand digunakan untuk mendapatkan keadaan session user saat ini
 // @Tags			Auth
@@ -427,6 +443,71 @@ func (uh *UserHandler) CreateAccount(c *gin.Context) {
 
 }
 
+func (uh *UserHandler) SaveAreaAbsensi(c *gin.Context) {
+	payload := new(dto.ReqSaveAreaAbsensi)
+	err := c.ShouldBindJSON(&payload)
+
+	if err != nil {
+		errorss := helper.FormatValidationError(err)
+		errorMessage := gin.H{"errors": errorss}
+		logrus.Error(errorMessage)
+		response := helper.APIResponse("Gagal buat akun", http.StatusAccepted, "error", errorMessage)
+		c.JSON(http.StatusAccepted, response)
+		return
+	}
+
+	userID := helper.GetUserIDByToken(c)
+
+	// CARI SIAPA DATA USER DARI TABLE USER
+	// LAKUKAN UPDATE DATA GEOLOCATION KEMPLOY BY NIK
+	userModel, err := uh.UserUseCase.SaveAreaAbsensi(c, userID, *payload)
+	if err != nil {
+		logrus.Error(err)
+		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	response := helper.APIResponse("User berhasil\ndiregistrasi", http.StatusOK, "Success", userModel)
+	logrus.Info("OK")
+	c.JSON(http.StatusOK, response)
+
+}
+
+func (uh *UserHandler) CreateAccountUser(c *gin.Context) {
+	payload := new(dto.ReqCreateAccountUser)
+	err := c.ShouldBindJSON(&payload)
+
+	if err != nil {
+		errorss := helper.FormatValidationError(err)
+		errorMessage := gin.H{"errors": errorss}
+		logrus.Error(errorMessage)
+		response := helper.APIResponse("Gagal buat akun", http.StatusAccepted, "error", errorMessage)
+		c.JSON(http.StatusAccepted, response)
+		return
+	}
+
+	// Ambil user id
+	userID := helper.GetUserIDByToken(c)
+	user, err := uh.UserUseCase.CreateAccountUser(c, userID, *payload)
+
+	if err != nil {
+		logrus.Error(err)
+		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// KIRIMKAN TOKEN
+	token, _ := rest.GenerateUserToken(user.UidUser)
+	mapperSendOTP := uh.UserMapperImpl.ToTokenResponse(token["token"], token["refresh_token"])
+
+	response := helper.APIResponse("User berhasil\ndiregistrasi", http.StatusOK, "Success", mapperSendOTP)
+	logrus.Info("OK")
+	c.JSON(http.StatusOK, response)
+
+}
+
 func (uh *UserHandler) VerifyKodeOtp(c *gin.Context) {
 	payload := new(dto.ReqVerifyOTP)
 	err := c.ShouldBindJSON(&payload)
@@ -440,12 +521,9 @@ func (uh *UserHandler) VerifyKodeOtp(c *gin.Context) {
 		return
 	}
 
-	userID := c.MustGet("userID")
-	var decodedByte, _ = base64.StdEncoding.DecodeString(userID.(string))
-	var decodedString = string(decodedByte)
-
+	userID := helper.GetUserIDByToken(c)
 	// VERIFIKASI OTP
-	otpUser, errs := uh.UserRepository.OTPVerify(c, payload.KodeOTP, decodedString)
+	otpUser, errs := uh.UserRepository.OTPVerify(c, payload.KodeOTP, userID)
 
 	if errs != nil || len(otpUser.KodeOtp) == 0 {
 		logrus.Error(err)
@@ -454,10 +532,13 @@ func (uh *UserHandler) VerifyKodeOtp(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponseFailure("Verifikasi kode OTP\nberhasil", http.StatusOK)
+	// KIRIMKAN TOKEN
+	token, _ := rest.GenerateUserToken(otpUser.UidOtp)
+	mapperSendOTP := uh.UserMapperImpl.ToTokenResponse(token["token"], token["refresh_token"])
+
+	response := helper.APIResponse("Verifikasi kode OTP\nberhasil", http.StatusOK, "Success", mapperSendOTP)
 	logrus.Info("OK")
 	c.JSON(http.StatusOK, response)
-
 }
 
 func (uh *UserHandler) ResendKodeOTP(c *gin.Context) {
@@ -1134,6 +1215,33 @@ func (uh *UserHandler) UpdateUser(c *gin.Context) {
 
 }
 
+func (uh *UserHandler) AbsensiKeluar(c *gin.Context) {
+	payload := new(dto.RequestAbsensiKeluar)
+	err := c.ShouldBindJSON(&payload)
+
+	if err != nil {
+		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// AMBIL USER ID DARI TOKEN
+	userID := helper.GetUserIDByToken(c)
+	fmt.Println(userID)
+	newUser, err := uh.UserUseCase.AbsensiKeluar(c, *payload, userID)
+
+	if err != nil {
+		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	data := uh.UserMapperImpl.ToAbsensiResponse(newUser)
+
+	response := helper.APIResponse("Absensi keluar berhasil", http.StatusOK, "Ok", data)
+	c.JSON(http.StatusOK, response)
+}
+
 // ABSENSI
 // @Summary			Absensi Keluar
 // @Description		Endpoint yang digunakan untuk absen masuk
@@ -1251,6 +1359,33 @@ func (uh *UserHandler) DetailProfilePasien(c *gin.Context) {
 
 }
 
+// ABSENSI MASUK
+func (uh *UserHandler) AbsensiMasuk(c *gin.Context) {
+	payload := new(dto.RequestAbsensiMasuk)
+	err := c.ShouldBindJSON(&payload)
+
+	if err != nil {
+		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	// AMBIL USER ID DARI TOKEKN
+	userID := helper.GetUserIDByToken(c)
+	absensi, err := uh.UserUseCase.AbsensiMasuk(c, *payload, userID)
+
+	if err != nil {
+		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	data := uh.UserMapperImpl.ToAbsensiResponse(absensi)
+
+	response := helper.APIResponse("Absensi masuk berhasil", http.StatusOK, "Ok", data)
+	c.JSON(http.StatusOK, response)
+}
+
 // ABSENSI
 // @Summary			Absensi Masuk
 // @Description		Endpoint yand digunakan untuk Absensi Masuk User
@@ -1285,7 +1420,7 @@ func (uh *UserHandler) AbsenMasuk(c *gin.Context) {
 	userID := c.MustGet("userID").(int)
 
 	check, err := uh.UserRepository.GetAbsenByDate(c, payload.Tanggal)
-	fmt.Println(check)
+
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -1315,7 +1450,6 @@ func (uh *UserHandler) AbsenMasuk(c *gin.Context) {
 
 	response := helper.APIResponse("Absen masuk berhasil", http.StatusOK, "Ok", value)
 	c.JSON(http.StatusOK, response)
-
 }
 
 // LUPA PASSWORD
@@ -1398,6 +1532,32 @@ func (uh *UserHandler) LupaPassword(c *gin.Context) {
 		response := helper.APIResponse("Kode OTP berhasil dikirimkan", http.StatusOK, "Ok", resOPT)
 		c.JSON(http.StatusOK, response)
 	}
+
+}
+
+func (uh *UserHandler) SignInNiWithDeviceUser(c *gin.Context) {
+	payload := new(dto.RequestLoginWithDevices)
+	err := c.ShouldBindJSON(&payload)
+
+	if err != nil {
+		errorss := helper.FormatValidationError(err)
+		errorMessage := gin.H{"errors": errorss}
+		logrus.Error(errorMessage)
+		response := helper.APIResponse("Gagal login", http.StatusAccepted, "error", errorMessage)
+		c.JSON(http.StatusAccepted, response)
+		return
+	}
+
+	user, err := uh.UserUseCase.SignInNiWithDeviceUser(c, *payload)
+
+	if err != nil {
+		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
+	response := helper.APIResponse("Login berhasil", http.StatusOK, "Ok", user)
+	c.JSON(http.StatusOK, response)
 
 }
 

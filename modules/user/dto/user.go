@@ -17,6 +17,19 @@ type (
 		RefreshToken string `json:"refresh_token" bson:"refresh_token"`
 	}
 
+	TokenResponse struct {
+		Token        string `json:"token" bson:"token"`
+		RefreshToken string `json:"refresh_token" bson:"refresh_token"`
+	}
+
+	// RequestLogin
+	// With Devices
+	RequestLoginWithDevices struct {
+		Nik          string `json:"nik"  binding:"required" bson:"nik"`
+		Password     string `json:"password"  binding:"required" bson:"password"`
+		TokenDevices string `json:"token_device"  binding:"omitempty" bson:"token_device"`
+	}
+
 	RequesLoginWithDevices struct {
 		Nik         string `header:"x-nik" binding:"required" bson:"x-nik"`
 		Password    string `header:"x-password" binding:"required" bson:"x-password"`
@@ -57,6 +70,18 @@ type (
 		KodeOTP string `json:"kode_otp"  binding:"required"`
 	}
 
+	ReqSaveAreaAbsensi struct {
+		KodeLokasi string `json:"kode_lokasi"  binding:"required"`
+	}
+
+	ReqCreateAccountUser struct {
+		NewPassword     string `json:"new_password"  binding:"eqfield=ConfirmPassword,min=8"`
+		ConfirmPassword string `json:"confirm_password"  binding:"required"`
+		IdDevice        string `json:"id_device"  binding:"omitempty" bson:"id_device, omitempty"`
+		NamaDevice      string `json:"nama_device"  binding:"omitempty" bson:"nama_device, omitempty"`
+		TokenDevice     string `json:"token_device"  binding:"omitempty" bson:"token_device, omitempty"`
+	}
+
 	ReqVerifikasiData struct {
 		Nik   string `json:"nik"  binding:"required" bson:"nik"`
 		Email string `json:"email"  binding:"email" bson:"email"`
@@ -93,6 +118,16 @@ type (
 		Tanggal  string `json:"tanggal"  binding:"required" bson:"tanggal"`
 	}
 
+	RequestAbsensiMasuk struct {
+		JamMasuk string `json:"jam_masuk"  binding:"required" bson:"jam_masuk"`
+		Tanggal  string `json:"tanggal"  binding:"required" bson:"tanggal"`
+	}
+
+	RequestAbsensiKeluar struct {
+		JamKeluar string `json:"jam_keluar"  binding:"required" bson:"jam_keluar"`
+		Tanggal   string `json:"tanggal"  binding:"required" bson:"tanggal"`
+	}
+
 	RequestAbsenKeluar struct {
 		JamKeluar string `json:"jam_keluar"  binding:"required" bson:"jam_keluar"`
 		Shift     string `json:"shift"  binding:"required" bson:"shift"`
@@ -110,6 +145,12 @@ type (
 		Kel          string `json:"kelurahan"  binding:"omitempty" bson:"kelurahan"`
 		Kab          string `json:"kabupaten"  binding:"omitempty" bson:"kabupaten"`
 		RtRw         string `json:"rtRW" binding:"omitempty" bson:"rtRw"`
+	}
+
+	UserAbsensiResponse struct {
+		JamKeluar string `json:"jam_keluar"  binding:"required" bson:"jam_keluar"`
+		JamMasuk  string `json:"jam_masuk"  binding:"required" bson:"jam_masuk"`
+		Tanggal   string `json:"tanggal"  binding:"required" bson:"tanggal"`
 	}
 
 	UserOTPStatus struct {

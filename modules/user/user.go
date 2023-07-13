@@ -1,6 +1,8 @@
 package user
 
-import "time"
+import (
+	"time"
+)
 
 type (
 	UserStatus struct {
@@ -90,20 +92,34 @@ type (
 	}
 
 	KemployModel struct {
-		Ktp            string `json:"nik"`
-		Hp             string `json:"hp"`
-		AlamatSekarang string `json:"alamat"`
-		Filephoto      string `json:"photo"`
-		Bagian         string `json:"bagian"`
-		Nama           string `json:"nama"`
-		Jeniskelamin   string `json:"jenisKelamin"`
-		Tgllahir       string `json:"tglLahir"`
-		Tempatlahir    string `json:"tempatLahir"`
-		Kota           string `json:"kota"`
-		Usia           string `json:"usia"`
-		Agama          string `json:"agama"`
-		Status         string `json:"statusKawin"`
-		Email          string `json:"email"`
+		Ktp               string            `gorm:"index" json:"ktp"`
+		Hp                string            `json:"hp"`
+		AlamatSekarang    string            `json:"alamat"`
+		Filephoto         string            `json:"photo"`
+		Bagian            string            `json:"bagian"`
+		Nama              string            `json:"nama"`
+		Jeniskelamin      string            `json:"jenis_kelamin"`
+		Tgllahir          string            `json:"tgl_lahir"`
+		Tempatlahir       string            `json:"tempat_lahir"`
+		Kota              string            `json:"kota"`
+		Usia              string            `json:"usia"`
+		Agama             string            `json:"agama"`
+		Status            string            `json:"status_kawin"`
+		Email             string            `json:"email"`
+		KodeLokasi        string            `gorm:"index" json:"kode_lokasi"`
+		KantorCabangModel KantorCabangModel `gorm:"foreignKey:Kode;references:KodeLokasi" json:"lokasi"`
+		Token             string            `json:"token"`
+		RefreshToken      string            `json:"refresh_token"`
+	}
+
+	KantorCabangModel struct {
+		Kode           string  `gorm:"primaryKey:Kode" json:"kode"`
+		Nama           string  `json:"nama"`
+		Alamat         string  `json:"alamat"`
+		Lat            float64 `json:"lat"`
+		Long           float64 `json:"long"`
+		ToleransiJarak float64 `json:"toleransi_jarak"`
+		JamKantor      string  `json:"jam_kantor"`
 	}
 
 	KodeOtp struct {
@@ -147,6 +163,14 @@ type (
 		JamKeluar string `json:"jam_keluar" bson:"jam_keluar"`
 		Shift     string `json:"shift" bson:"shift"`
 		Tanggal   string `json:"tanggal" bson:"tanggal"`
+	}
+
+	AbsesiModel struct {
+		UidAbsensi string `json:"uid_abensi" bson:"uid_abensi"`
+		UidUser    string `json:"uid_user" bson:"uid_user"`
+		JamMasuk   string `json:"jam_masuk" bson:"jam_masuk"`
+		JamKeluar  string `json:"jam_keluar" bson:"jam_keluar"`
+		Tanggal    string `json:"tanggal"`
 	}
 
 	InstansiModel struct {
@@ -201,6 +225,14 @@ type (
 		Email   string `json:"email"`
 	}
 )
+
+func (KantorCabangModel) TableName() string {
+	return "vicore_act.kodecabb"
+}
+
+func (AbsesiModel) TableName() string {
+	return "vicore_absensi.tb_absensi"
+}
 
 func (ApiUser) TableName() string {
 	return "vicore_api.user"
