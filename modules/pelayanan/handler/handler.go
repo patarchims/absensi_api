@@ -1,18 +1,20 @@
 package handler
 
 import (
-	"absensi_api/helper"
 	"absensi_api/modules/pelayanan/dto"
 	"absensi_api/modules/pelayanan/entity"
 	user "absensi_api/modules/user/entity"
+	"absensi_api/pkg/helper"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/sirupsen/logrus"
 )
 
 type PelayananHandler struct {
 	PelayananRepo  entity.PelayanaRepository
 	UserRepository user.UserRepository
+	Logging        *logrus.Logger
 }
 
 // DATA PELAYANAN POLIKLINIK

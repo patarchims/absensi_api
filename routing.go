@@ -2,7 +2,7 @@ package main
 
 import (
 	"absensi_api/app/rest"
-	"absensi_api/helper"
+	"absensi_api/pkg/helper"
 	"net/http"
 	"os"
 	"time"
@@ -16,7 +16,7 @@ func (s *Service) RoutingAndListen() {
 
 	router := gin.Default()
 
-	gin.SetMode(gin.DebugMode)
+	gin.SetMode(gin.ReleaseMode)
 
 	// USER LOGGER MIDDLEWARE
 	router.Use(cors.New(cors.Config{

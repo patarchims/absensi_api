@@ -1,22 +1,24 @@
 package handler
 
 import (
-	"absensi_api/helper"
 	"absensi_api/modules/obrolan/dto"
 	"absensi_api/modules/obrolan/entity"
 	repoUser "absensi_api/modules/user/entity"
+	"absensi_api/pkg/helper"
 	"fmt"
 	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
+	"github.com/sirupsen/logrus"
 )
 
 type ObrolanHandler struct {
 	ObrolanRepository entity.OborolanRepository
 	OborolanUseCase   entity.OborolanUseCase
 	UserRepository    repoUser.UserRepository
+	Logging           *logrus.Logger
 }
 
 type M map[string]interface{}

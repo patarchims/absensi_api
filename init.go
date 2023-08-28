@@ -1,7 +1,8 @@
 package main
 
 import (
-	"absensi_api/config"
+	"absensi_api/pkg/config"
+	"absensi_api/pkg/logs"
 	"fmt"
 	"os"
 
@@ -50,6 +51,7 @@ type Service struct {
 }
 
 func RunApplication() {
+	logging := logs.NewLogger()
 	err := godotenv.Load(".env")
 
 	if err != nil {
@@ -83,15 +85,15 @@ func RunApplication() {
 	ua := usecaseAcct.NewAcctUseCase(repoAcct)
 
 	// HANDLER
-	userHandler := handlerUser.UserHandler{UserUseCase: uu, UserMapperImpl: um, UserRepository: repoUser}
-	versionHandler := handlerVersion.VersionHandler{VersionRepo: repoVersion}
-	obrolanHandler := handlerObrolan.ObrolanHandler{ObrolanRepository: repoObrolan, OborolanUseCase: ou, UserRepository: repoUser}
-	dokterHandler := handlerDokter.DokterHandler{DokterRepo: repoDokter}
-	pelayananHandler := handlerPelayanan.PelayananHandler{PelayananRepo: repoPelayanan}
-	regionalHandler := handlerRegional.RegionalHandler{RegionalRepo: repoRegional}
-	antrianHandler := handlerAntrian.AntrianHandler{AntrianUseCase: au, AntrianRepository: repoAntrian, IAntrianMapper: mapperAntrian}
-	farmasiHandler := handlerFarmasi.FarmasiHandler{FarmasiUseCase: fu, FarmasiRepository: repoFarmasi, IFarmasiMapper: mapperFarmasi}
-	acctHandler := handlerAcct.ActHandler{AcctUseCase: ua, AcctRepository: repoAcct}
+	userHandler := handlerUser.UserHandler{UserUseCase: uu, UserMapperImpl: um, UserRepository: repoUser, Logging: logging}
+	versionHandler := handlerVersion.VersionHandler{VersionRepo: repoVersion, Logging: logging}
+	obrolanHandler := handlerObrolan.ObrolanHandler{ObrolanRepository: repoObrolan, OborolanUseCase: ou, UserRepository: repoUser, Logging: logging}
+	dokterHandler := handlerDokter.DokterHandler{DokterRepo: repoDokter, Logging: logging}
+	pelayananHandler := handlerPelayanan.PelayananHandler{PelayananRepo: repoPelayanan, UserRepository: repoUser, Logging: logging}
+	regionalHandler := handlerRegional.RegionalHandler{RegionalRepo: repoRegional, Logging: logging}
+	antrianHandler := handlerAntrian.AntrianHandler{AntrianUseCase: au, AntrianRepository: repoAntrian, IAntrianMapper: mapperAntrian, Logging: logging}
+	farmasiHandler := handlerFarmasi.FarmasiHandler{FarmasiUseCase: fu, FarmasiRepository: repoFarmasi, IFarmasiMapper: mapperFarmasi, Logging: logging}
+	acctHandler := handlerAcct.ActHandler{AcctUseCase: ua, AcctRepository: repoAcct, Logging: logging}
 
 	service := &Service{
 		UserHandler:      &userHandler,

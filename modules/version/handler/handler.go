@@ -1,15 +1,17 @@
 package handler
 
 import (
-	"absensi_api/helper"
 	"absensi_api/modules/version/entity"
+	"absensi_api/pkg/helper"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/sirupsen/logrus"
 )
 
 type VersionHandler struct {
 	VersionRepo entity.VersionRepository
+	Logging     *logrus.Logger
 }
 
 // @Summary			Get Data Versin

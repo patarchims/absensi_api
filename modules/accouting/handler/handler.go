@@ -1,16 +1,18 @@
 package handler
 
 import (
-	"absensi_api/helper"
 	"absensi_api/modules/accouting/entity"
+	"absensi_api/pkg/helper"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/sirupsen/logrus"
 )
 
 type ActHandler struct {
 	AcctUseCase    entity.AcctUseCase
 	AcctRepository entity.AcctRepository
+	Logging        *logrus.Logger
 }
 
 func (a *ActHandler) GetLokasiCabang(c *gin.Context) {

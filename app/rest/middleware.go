@@ -1,8 +1,8 @@
 package rest
 
 import (
-	"absensi_api/helper"
 	"absensi_api/modules/user"
+	"absensi_api/pkg/helper"
 	"encoding/base64"
 	"fmt"
 	"net/http"

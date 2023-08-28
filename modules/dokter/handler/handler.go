@@ -1,16 +1,18 @@
 package handler
 
 import (
-	"absensi_api/helper"
 	"absensi_api/modules/dokter/dto"
 	"absensi_api/modules/dokter/entity"
+	"absensi_api/pkg/helper"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/sirupsen/logrus"
 )
 
 type DokterHandler struct {
 	DokterRepo entity.DokterRepository
+	Logging    *logrus.Logger
 }
 
 func (dh *DokterHandler) GetAllDokter(c *gin.Context) {

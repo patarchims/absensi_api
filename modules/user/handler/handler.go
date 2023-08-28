@@ -2,9 +2,9 @@ package handler
 
 import (
 	"absensi_api/app/rest"
-	"absensi_api/helper"
 	"absensi_api/modules/user/dto"
 	"absensi_api/modules/user/entity"
+	"absensi_api/pkg/helper"
 	"encoding/base64"
 	"fmt"
 	"net/http"
@@ -20,6 +20,7 @@ type UserHandler struct {
 	UserUseCase    entity.UserUseCase
 	UserMapperImpl entity.IUserMapper
 	UserRepository entity.UserRepository
+	Logging        *logrus.Logger
 }
 
 // @Summary			Get Data Debitur
@@ -582,6 +583,7 @@ func (uh *UserHandler) VerifikasiData(c *gin.Context) {
 
 	// Tampilkan error validation
 	if err != nil {
+		uh.Logging.Error(err.Error())
 		errorss := helper.FormatValidationError(err)
 		errorMessage := gin.H{"errors": errorss}
 		logrus.Error(errorMessage)
@@ -593,6 +595,7 @@ func (uh *UserHandler) VerifikasiData(c *gin.Context) {
 	// CEK APAKAH NIK TERSEBUT SUDAH TERDAFTAR DI APLIKASI MOBILE ABSENSI
 	opt, errs := uh.UserUseCase.VerifikasiData(c, *payload)
 	if errs != nil {
+		uh.Logging.Error(err.Error())
 		response := helper.APIResponseFailure(errs.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
@@ -662,6 +665,7 @@ func (uh *UserHandler) SendOTP(c *gin.Context) {
 			if cekKaryawan.Email == payload.Email {
 				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Karyawan")
 				if err != nil {
+					uh.Logging.Error(err.Error())
 					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 					c.JSON(http.StatusCreated, response)
 					return
@@ -675,7 +679,9 @@ func (uh *UserHandler) SendOTP(c *gin.Context) {
 
 				isAvailable := uh.UserRepository.FindKarywanByEmail(payload.Email)
 				if isAvailable {
-					response := helper.APIResponseFailure("Email tersebut sudah terdaftar", http.StatusCreated)
+					msg := "Email tersebut sudah terdaftar"
+					uh.Logging.Error(msg)
+					response := helper.APIResponseFailure(msg, http.StatusCreated)
 					c.JSON(http.StatusCreated, response)
 					return
 				}
@@ -1009,6 +1015,7 @@ func (uh *UserHandler) ChangeAlamatUser(c *gin.Context) {
 	err := c.ShouldBindJSON(&payload)
 
 	if err != nil {
+		uh.Logging.Error(err.Error())
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
@@ -1020,10 +1027,14 @@ func (uh *UserHandler) ChangeAlamatUser(c *gin.Context) {
 	data, errs := uh.UserRepository.UpdateAlamatSelectedUser(c, payload.ID, userID)
 
 	if errs != nil {
-		response := helper.APIResponseFailure("Data gagal diubah", http.StatusCreated)
+		msg := "Data gagal diubah"
+		uh.Logging.Error(msg)
+		response := helper.APIResponseFailure(msg, http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 	} else {
-		response := helper.APIResponse("Data berhasil diubah", http.StatusOK, "OK", data)
+		msg := "Data berhasil diubah"
+		uh.Logging.Info(msg)
+		response := helper.APIResponse(msg, http.StatusOK, "OK", data)
 		c.JSON(http.StatusOK, response)
 	}
 
@@ -1043,6 +1054,7 @@ func (uh *UserHandler) DeleteAlamat(c *gin.Context) {
 	err := c.ShouldBindJSON(&payload)
 
 	if err != nil {
+		uh.Logging.Error(err.Error())
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
@@ -1055,7 +1067,9 @@ func (uh *UserHandler) DeleteAlamat(c *gin.Context) {
 	// Simpan alamat User
 	errs := uh.UserRepository.DeleteAlamatUser(c, *payload)
 	if errs != nil {
-		response := helper.APIResponseFailure("Data gagal disimpan", http.StatusCreated)
+		msg := "Data gagal disimpan"
+		uh.Logging.Error(msg)
+		response := helper.APIResponseFailure(msg, http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
@@ -1063,7 +1077,9 @@ func (uh *UserHandler) DeleteAlamat(c *gin.Context) {
 	// GET ALAMAT USERS
 	detail, _ := uh.UserRepository.AlamatUser(c, userDetail.Nik)
 	if len(detail) == 0 {
-		response := helper.APIResponseFailure("Data kosong", http.StatusAccepted)
+		msg := "Data kosong"
+		uh.Logging.Info(msg)
+		response := helper.APIResponseFailure(msg, http.StatusAccepted)
 		c.JSON(http.StatusAccepted, response)
 		return
 	}
@@ -1072,6 +1088,7 @@ func (uh *UserHandler) DeleteAlamat(c *gin.Context) {
 	m["list"] = detail
 
 	response := helper.APIResponse("Ok", http.StatusOK, "Ok", m)
+	uh.Logging.Info("OK")
 	c.JSON(http.StatusOK, response)
 
 }
@@ -1103,7 +1120,9 @@ func (uh *UserHandler) SimpanAlamat(c *gin.Context) {
 	// Simpan alamat User
 	errs := uh.UserRepository.SaveAlamatUser(c, *payload, userDetail.Nik)
 	if errs != nil {
-		response := helper.APIResponseFailure("Data gagal disimpan", http.StatusCreated)
+		msg := "Data gagal disimpan"
+		uh.Logging.Info(msg)
+		response := helper.APIResponseFailure(msg, http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
@@ -1112,7 +1131,9 @@ func (uh *UserHandler) SimpanAlamat(c *gin.Context) {
 	detail, _ := uh.UserRepository.AlamatUser(c, userDetail.Nik)
 
 	if len(detail) == 0 {
-		response := helper.APIResponseFailure("Data kosong", http.StatusAccepted)
+		msg := "Data kosong"
+		uh.Logging.Info(msg)
+		response := helper.APIResponseFailure(msg, http.StatusAccepted)
 		c.JSON(http.StatusAccepted, response)
 		return
 	}
@@ -1121,6 +1142,7 @@ func (uh *UserHandler) SimpanAlamat(c *gin.Context) {
 	m["list"] = detail
 
 	response := helper.APIResponse("Ok", http.StatusOK, "Ok", m)
+	uh.Logging.Info("OK")
 	c.JSON(http.StatusOK, response)
 
 }
@@ -1142,7 +1164,9 @@ func (uh *UserHandler) Alamat(c *gin.Context) {
 	detail, _ := uh.UserRepository.AlamatUser(c, userDetail.Nik)
 
 	if len(detail) == 0 {
-		response := helper.APIResponseFailure("Data kosong", http.StatusAccepted)
+		msg := "Data kosong"
+		uh.Logging.Info(msg)
+		response := helper.APIResponseFailure(msg, http.StatusAccepted)
 		c.JSON(http.StatusAccepted, response)
 		return
 	}
@@ -1151,6 +1175,7 @@ func (uh *UserHandler) Alamat(c *gin.Context) {
 	m["list"] = detail
 
 	response := helper.APIResponse("Ok", http.StatusOK, "Ok", m)
+	uh.Logging.Info("OK")
 	c.JSON(http.StatusOK, response)
 
 }
@@ -1171,6 +1196,7 @@ func (uh *UserHandler) UpdateUser(c *gin.Context) {
 	err := c.ShouldBindJSON(&payload)
 
 	if err != nil {
+		uh.Logging.Error(err.Error())
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
@@ -1186,6 +1212,7 @@ func (uh *UserHandler) UpdateUser(c *gin.Context) {
 		// LAKUKAN UPDATE PADA TABLE KEMPLOYE
 		value, err := uh.UserRepository.UpdateKaryawanByNik(c, chekUser.Nik, *payload)
 		if err != nil || value.Ktp == "" {
+			uh.Logging.Error(err.Error())
 			response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 			c.JSON(http.StatusCreated, response)
 			return
@@ -1193,6 +1220,7 @@ func (uh *UserHandler) UpdateUser(c *gin.Context) {
 
 		// JIKA DATA-NYA ADA
 		response := helper.APIResponse("Ok", http.StatusOK, "Ok", value)
+		uh.Logging.Info("OK")
 		c.JSON(http.StatusOK, response)
 		return
 	}
@@ -1202,12 +1230,15 @@ func (uh *UserHandler) UpdateUser(c *gin.Context) {
 		value, err := uh.UserRepository.UpdatePasienByNik(c, chekUser.Nik, *payload)
 
 		if err != nil || value.Nik == "" {
+			uh.Logging.Error(err.Error())
 			response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 			c.JSON(http.StatusCreated, response)
 			return
 		}
 
-		response := helper.APIResponse("Data berhasil diubah", http.StatusOK, "Ok", value)
+		msg := "Data berhasil diubah"
+		response := helper.APIResponse(msg, http.StatusOK, "Ok", value)
+		uh.Logging.Info(msg)
 		c.JSON(http.StatusOK, response)
 		return
 

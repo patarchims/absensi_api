@@ -1,23 +1,25 @@
 package handler
 
 import (
-	"absensi_api/helper"
 	"absensi_api/modules/antrean/dto"
 	"absensi_api/modules/antrean/entity"
 	"absensi_api/modules/antrean/mapper"
 	"absensi_api/modules/telegram"
+	"absensi_api/pkg/helper"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/sirupsen/logrus"
 )
 
 type AntrianHandler struct {
 	AntrianUseCase    entity.AntrianUseCase
 	AntrianRepository entity.AntrianRepository
 	IAntrianMapper    mapper.IAntrianMapper
+	Logging           *logrus.Logger
 }
 
 // GET POST STATUS ANTREAN NON BPJS

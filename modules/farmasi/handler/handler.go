@@ -1,21 +1,23 @@
 package handler
 
 import (
-	"absensi_api/helper"
 	"absensi_api/modules/farmasi/dto"
 	"absensi_api/modules/farmasi/entity"
 	"absensi_api/modules/farmasi/mapper"
 	"absensi_api/modules/telegram"
+	"absensi_api/pkg/helper"
 	"encoding/json"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/sirupsen/logrus"
 )
 
 type FarmasiHandler struct {
 	FarmasiUseCase    entity.FarmasiUseCase
 	FarmasiRepository entity.FarmasiRepository
 	IFarmasiMapper    mapper.IFarmasiMapper
+	Logging           *logrus.Logger
 }
 
 // SERVICES POST STATUS ANTREAN
