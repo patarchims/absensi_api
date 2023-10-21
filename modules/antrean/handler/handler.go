@@ -76,7 +76,7 @@ func (ah *AntrianHandler) GetStatusAntreanNonBPJS(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", m)
+	response := helper.APIResponse("Ok", http.StatusOK, m)
 	c.JSON(http.StatusOK, response)
 
 }
@@ -142,7 +142,7 @@ func (ah *AntrianHandler) GetStatusAntrian(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", m)
+	response := helper.APIResponse("Ok", http.StatusOK, m)
 	telegram.RunSuccessMessage("GET STATUS ANTREAN", response, c, data)
 	c.JSON(http.StatusOK, response)
 }
@@ -176,7 +176,7 @@ func (ah *AntrianHandler) GetSisaAntreanNonBPJS(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", datas)
+	response := helper.APIResponse("Ok", http.StatusOK, datas)
 	c.JSON(http.StatusOK, response)
 
 }
@@ -212,7 +212,7 @@ func (ah *AntrianHandler) GetSisaAntrian(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", datas)
+	response := helper.APIResponse("Ok", http.StatusOK, datas)
 	c.JSON(http.StatusOK, response)
 	telegram.RunSuccessMessage("POST SISA ANTREAN", response, c, data)
 
@@ -334,7 +334,7 @@ func (ah *AntrianHandler) RegisterPasienBaru(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Harap datang ke admisi untuk melengkapi data Rekam Medis", http.StatusOK, "Ok", result)
+	response := helper.APIResponse("Harap datang ke admisi untuk melengkapi data Rekam Medis", http.StatusOK, result)
 	c.JSON(http.StatusOK, response)
 	telegram.RunSuccessMessage("POST PASIEN BARU", response, c, data)
 }
@@ -397,7 +397,7 @@ func (ah *AntrianHandler) GetJadwalOperasi(c *gin.Context) {
 	jadwalOperasiMapper := ah.IAntrianMapper.ToJadwalOperasiDTO(jadwalOperasi, false)
 	m["list"] = jadwalOperasiMapper
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", m)
+	response := helper.APIResponse("Ok", http.StatusOK, m)
 	telegram.RunSuccessMessage("POST GET JADWAL OPERASI", response, c, data)
 	c.JSON(http.StatusOK, response)
 
@@ -440,7 +440,7 @@ func (ah *AntrianHandler) GetKodeBookingOperasi(c *gin.Context) {
 	jadwalOperasiMapper := ah.IAntrianMapper.ToJadwalOperasiDTO(jadwalOperasi, true)
 	m["list"] = jadwalOperasiMapper
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", m)
+	response := helper.APIResponse("Ok", http.StatusOK, m)
 	c.JSON(http.StatusOK, response)
 	telegram.RunSuccessMessage("POST JADWAL OPERASI", response, c, data)
 }
@@ -480,7 +480,7 @@ func (ah *AntrianHandler) CheckStatusAntreanByKodeBooking(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", result)
+	response := helper.APIResponse("Ok", http.StatusOK, result)
 	c.JSON(http.StatusOK, response)
 
 }
@@ -534,7 +534,7 @@ func (ah *AntrianHandler) AmbilAntrean(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", result)
+	response := helper.APIResponse("Ok", http.StatusOK, result)
 	c.JSON(http.StatusOK, response)
 	telegram.RunSuccessMessage("POST AMBIL ANTREAN", response, c, data)
 }
@@ -591,7 +591,7 @@ func (ah *AntrianHandler) AmbilAntreanNonBPJS(c *gin.Context) {
 		result.NamaDebitur = "PRIBADI"
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", result)
+	response := helper.APIResponse("Ok", http.StatusOK, result)
 	c.JSON(http.StatusOK, response)
 	telegram.RunSuccessMessage("POST AMBIL ANTREAN", response, c, data)
 
@@ -630,7 +630,7 @@ func (ah *AntrianHandler) JadwalDokter(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", result)
+	response := helper.APIResponse("Ok", http.StatusOK, result)
 	c.JSON(http.StatusOK, response)
 
 }

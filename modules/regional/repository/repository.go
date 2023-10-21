@@ -20,9 +20,9 @@ func NewRegionalRepository(db *gorm.DB) entity.RegionalRepository {
 	}
 }
 
-func (rr *regionalRepository) GetAllProvinsi(ctx context.Context) (res []regional.Provinsi, err error) {
+func (rr *regionalRepository) GetAllProvinsiRepository() (res []regional.Provinsi, err error) {
 	query := "SELECT * FROM vicore_reg.provinsi"
-	result := rr.DB.WithContext(ctx).Raw(query).Scan(&res)
+	result := rr.DB.Raw(query).Scan(&res)
 	if result.Error != nil {
 		message := fmt.Sprintf("Error %s, Data tidak ditemukan", err.Error())
 		return res, errors.New(message)
@@ -59,9 +59,9 @@ func (rr *regionalRepository) GetAllKelurahanByKec(ctx context.Context, strKel s
 	return res, nil
 }
 
-func (rr *regionalRepository) GetProvAndKab(ctx context.Context, strProv string) (res []regional.ProvAndKab, err error) {
+func (rr *regionalRepository) GetProvAndKabRepository(strProv string) (res []regional.ProvAndKab, err error) {
 	query := "SELECT a.nama AS provinsi, b.nama AS kabupaten FROM  vicore_reg.provinsi AS a LEFT JOIN vicore_reg.kabupaten  AS b ON  b.id_prov=a.id_prov WHERE a.nama=?"
-	result := rr.DB.WithContext(ctx).Raw(query, strProv).Scan(&res)
+	result := rr.DB.Raw(query, strProv).Scan(&res)
 	if result.Error != nil {
 		message := fmt.Sprintf("Error %s, Data tidak ditemukan", err.Error())
 		return res, errors.New(message)

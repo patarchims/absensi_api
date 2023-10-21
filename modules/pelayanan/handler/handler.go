@@ -41,7 +41,7 @@ func (dh *PelayananHandler) GetPelayananAllowBook(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", listPoli)
+	response := helper.APIResponse("Ok", http.StatusOK, listPoli)
 	c.JSON(http.StatusOK, response)
 }
 
@@ -70,7 +70,7 @@ func (dh *PelayananHandler) GetAllPoli(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", listPoli)
+	response := helper.APIResponse("Ok", http.StatusOK, listPoli)
 	c.JSON(http.StatusOK, response)
 }
 
@@ -90,14 +90,16 @@ func (dh *PelayananHandler) GetAllPoli(c *gin.Context) {
 // @Router			/hasil-radiologi					[get]
 func (dh *PelayananHandler) RiwayatHasilRadiologiWithToken(c *gin.Context) {
 	userID := c.MustGet("userID").(int)
-	user, err := dh.UserRepository.GetUserByID(c, userID)
+	user, err := dh.UserRepository.GetUserByIDRepository(userID)
 
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
+
 	listRadio, err := dh.PelayananRepo.GetHasilRadiologiByID(user.Norm, c)
+
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -110,7 +112,7 @@ func (dh *PelayananHandler) RiwayatHasilRadiologiWithToken(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", listRadio)
+	response := helper.APIResponse("Ok", http.StatusOK, listRadio)
 	c.JSON(http.StatusOK, response)
 }
 
@@ -152,7 +154,7 @@ func (dh *PelayananHandler) RiwayatHasilRadiologiWithNorm(c *gin.Context) {
 	}
 	m["list"] = listRadio
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", m)
+	response := helper.APIResponse("Ok", http.StatusOK, m)
 	c.JSON(http.StatusOK, response)
 }
 
@@ -193,7 +195,7 @@ func (dh *PelayananHandler) RiwayatBilling(c *gin.Context) {
 
 	m["list"] = list
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", m)
+	response := helper.APIResponse("Ok", http.StatusOK, m)
 	c.JSON(http.StatusOK, response)
 
 }
@@ -218,7 +220,7 @@ func (dh *PelayananHandler) HistoryBilling(c *gin.Context) {
 	}
 	m["list"] = list
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", m)
+	response := helper.APIResponse("Ok", http.StatusOK, m)
 	c.JSON(http.StatusOK, response)
 
 }
@@ -259,7 +261,7 @@ func (dh *PelayananHandler) RiwayatBillingPasien(c *gin.Context) {
 
 	m["list"] = list
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", m)
+	response := helper.APIResponse("Ok", http.StatusOK, m)
 	c.JSON(http.StatusOK, response)
 }
 
@@ -299,7 +301,7 @@ func (dh *PelayananHandler) RiwayatPelayananPasien(c *gin.Context) {
 
 	m["list"] = list
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", m)
+	response := helper.APIResponse("Ok", http.StatusOK, m)
 	c.JSON(http.StatusOK, response)
 
 }
@@ -341,7 +343,7 @@ func (dh *PelayananHandler) RiwayatHasilLabByID(c *gin.Context) {
 
 	m["list"] = list
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", m)
+	response := helper.APIResponse("Ok", http.StatusOK, m)
 	c.JSON(http.StatusOK, response)
 
 }

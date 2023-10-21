@@ -23,7 +23,7 @@ func (dh *DokterHandler) GetAllDokter(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", value)
+	response := helper.APIResponse("Ok", http.StatusOK, value)
 	c.JSON(http.StatusOK, response)
 }
 
@@ -60,7 +60,7 @@ func (dh *DokterHandler) CariDokterByKdPoli(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", listDokter)
+	response := helper.APIResponse("Ok", http.StatusOK, listDokter)
 	c.JSON(http.StatusOK, response)
 }
 
@@ -80,7 +80,7 @@ func (dh *DokterHandler) GetAllInformasi(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("OK", http.StatusOK, "OK", value)
+	response := helper.APIResponse("OK", http.StatusOK, value)
 	c.JSON(http.StatusOK, response)
 }
 
@@ -99,7 +99,7 @@ func (dh *DokterHandler) GetKamarBangsal(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("OK", http.StatusOK, "OK", value)
+	response := helper.APIResponse("OK", http.StatusOK, value)
 	c.JSON(http.StatusOK, response)
 }
 
@@ -118,6 +118,6 @@ func (dh *DokterHandler) DataDokter(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("OK", http.StatusOK, "OK", value)
+	response := helper.APIResponse("OK", http.StatusOK, value)
 	c.JSON(http.StatusOK, response)
 }

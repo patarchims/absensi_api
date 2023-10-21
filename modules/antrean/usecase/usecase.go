@@ -28,7 +28,7 @@ func NewAntrianUseCase(ar entity.AntrianRepository, IAntrianMapper mapper.IAntri
 }
 
 func (au *antrianUseCase) GetStatusAntreanNonBPJS(ctx context.Context, payload *dto.StatusAntreanRequestNonBPJS, detailPoli antrean.KPelayanan) (res dto.StatusAntreanDTO, err error) {
-	detailKTaripDokter, err := au.antrianRepository.DetailTaripDokterByKodeDokterStr(ctx, payload.KodeDokter)
+	detailKTaripDokter, err := au.antrianRepository.DetailTaripDokterByKodeDokterStrRepository(payload.KodeDokter)
 	if err != nil || detailKTaripDokter.Iddokter == "" {
 		message := fmt.Sprintf("Kode Dokter  %s   tidak ditemukan", payload.KodeDokter)
 		return res, errors.New(message)
@@ -161,13 +161,14 @@ func (au *antrianUseCase) BatalAntrean(ctx context.Context, req dto.BatalAntrean
 
 func (au *antrianUseCase) RegisterPasienBaru(ctx context.Context, req dto.RegisterPasienBaruRequest) (res dto.ResPasienBaru, err error) {
 
-	exists := au.antrianRepository.CheckPasienDuplikat(ctx, req.Nomorkartu)
+	exists := au.antrianRepository.CheckPasienDuplikatRepository(req.Nomorkartu)
+
 	if exists {
 		message := fmt.Sprintf("Data dengan nomor kartu %s sudah pernah dientrikan", req.Nomorkartu)
 		return res, errors.New(message)
 	}
 
-	mapperPayload := au.IAntrianMapper.ToAntrianOlModel(req)
+	mapperPayload := au.IAntrianMapper.ToAntrianOlModelMapper(req)
 
 	isSuccess, norm := au.antrianRepository.InsertPasienBaru(ctx, mapperPayload)
 	if !isSuccess {
@@ -188,7 +189,7 @@ func (au *antrianUseCase) AmbilAntreanNONBPJS(ctx context.Context, req dto.GetAn
 	}
 
 	// DETAIL KTARIPDOKTER
-	detailKTaripDokter, err := au.antrianRepository.DetailTaripDokterByKodeDokterStr(ctx, req.Kodedokter)
+	detailKTaripDokter, err := au.antrianRepository.DetailTaripDokterByKodeDokterStrRepository(req.Kodedokter)
 	if err != nil || detailKTaripDokter.Iddokter == "" {
 		message := fmt.Sprintf("Kode dokter %s tidak ditemukan", req.Kodedokter)
 		return response, errors.New(message)

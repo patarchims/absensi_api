@@ -10,8 +10,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gofiber/fiber/v2"
+	jwtMiddleware "github.com/gofiber/jwt/v2"
+
 	"github.com/gin-gonic/gin"
-	"github.com/golang-jwt/jwt/v4"
+	"github.com/golang-jwt/jwt/v5"
 )
 
 type Middleware interface {
@@ -181,7 +184,7 @@ func JwtVerifyProtected() gin.HandlerFunc {
 		authHeader := c.GetHeader("Authorization")
 
 		if !strings.Contains(authHeader, "Bearer") {
-			response := helper.APIResponse("Unauthorized", http.StatusUnauthorized, "error", nil)
+			response := helper.APIResponse("Unauthorized", http.StatusUnauthorized, nil)
 			c.AbortWithStatusJSON(http.StatusUnauthorized, response)
 			return
 		}
@@ -224,7 +227,7 @@ func JwtVerifyOTP() gin.HandlerFunc {
 		authHeader := c.GetHeader("Authorization")
 
 		if !strings.Contains(authHeader, "Bearer") {
-			response := helper.APIResponse("Unauthorized", http.StatusUnauthorized, "error", nil)
+			response := helper.APIResponse("Unauthorized", http.StatusUnauthorized, nil)
 			c.AbortWithStatusJSON(http.StatusUnauthorized, response)
 			return
 		}
@@ -302,4 +305,74 @@ func GenerateUserToken(idUser string) (map[string]string, error) {
 		"token":         t,
 		"refresh_token": resf,
 	}, nil
+}
+
+func jwtSuccess(c *fiber.Ctx) error {
+	authHeader := c.Get("Authorization")
+
+	if !strings.Contains(authHeader, "Bearer") {
+		response := helper.APIResponseFailure("Unauthorized", http.StatusUnauthorized)
+		return c.JSON(response)
+	}
+
+	tokenString := ""
+
+	arrayToken := strings.Split(authHeader, " ")
+	if len(arrayToken) == 2 {
+		tokenString = arrayToken[1]
+	}
+
+	data, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
+		return []byte(SecretKey), nil
+	})
+
+	if err != nil {
+		response := helper.APIResponseFailure("Token Expired", http.StatusCreated)
+		return c.JSON(response)
+
+	}
+
+	claim, ok := data.Claims.(jwt.MapClaims)
+
+	if !ok || !data.Valid {
+		response := helper.APIResponseFailure("Token Expired", http.StatusCreated)
+		return c.JSON(response)
+	}
+
+	// SET USER ID
+	userID := string(claim["id"].(string))
+	modul := string(claim["kd_modul"].(string))
+
+	if err != nil {
+		panic(err)
+	}
+
+	c.Locals("userID", userID)
+	c.Locals("modulID", modul)
+
+	return c.Next()
+}
+
+// JWTProtected func for specify routes group with JWT authentication.
+// See: https://github.com/gofiber/jwt
+func JWTProtected() func(*fiber.Ctx) error {
+	config := jwtMiddleware.Config{
+		SigningKey:     []byte(os.Getenv("JWT_SECRET_KEY")),
+		ErrorHandler:   jwtError,
+		SuccessHandler: jwtSuccess,
+	}
+
+	return jwtMiddleware.New(config)
+}
+
+func jwtError(c *fiber.Ctx, err error) error {
+	// Return status 401 and failed authentication error.
+	if err.Error() == "Missing or malformed JWT" {
+		response := helper.APIResponseFailure("Token Failed", http.StatusCreated)
+		return c.JSON(response)
+	}
+
+	// Return status 401 and failed authentication error.
+	fmt.Println("Token Invalid")
+	return c.JSON(helper.APIResponseFailure("Token invalid", http.StatusCreated))
 }

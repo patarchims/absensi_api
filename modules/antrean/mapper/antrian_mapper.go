@@ -16,7 +16,7 @@ func NewAntrianMapperImpl() IAntrianMapper {
 	return &AntrianMapperImpl{}
 }
 
-func (m *AntrianMapperImpl) ToAntrianOlModel(data dto.RegisterPasienBaruRequest) (antrianOL antrian.AntrianOl) {
+func (m *AntrianMapperImpl) ToAntrianOlModelMapper(data dto.RegisterPasienBaruRequest) (antrianOL antrian.AntrianOl) {
 	return antrian.AntrianOl{
 		Nik:             data.Nik,
 		Noka:            data.Nomorkartu,

@@ -37,7 +37,7 @@ func (s *Service) RoutingAndListen() {
 
 	api := router.Group("app")
 	apiPublic := api.Group("")
-	// apiPublicV2 := api.Group("/v2")
+	apiPublicV2 := api.Group("/v2")
 
 	// API PROTECTED
 	apiProtected := api.Group("")
@@ -66,14 +66,14 @@ func (s *Service) RoutingAndListen() {
 
 	// AUTH
 	apiPublic.POST("/sign-in", s.UserHandler.SignInNiWithDeviceUser)
+	apiPublicV2.GET("/sign-in", s.UserHandler.SignInByNikWithDevices)
 	apiProtected.POST("/session", s.UserHandler.UserSession)
 	apiProtected.GET("/last-absen", s.UserHandler.LastAbsensi)
 
 	// NEW AUTHENTICATION
 	// NEW ABSENSI
 
-	// AUTHENTICATION
-	// API FOR AUTH
+	// AUTHENTICATION API FOR AUTH
 	apiProtected.POST("/avatar", s.UserHandler.UploadAvatar)
 	apiProtected.POST("/update-profile", s.UserHandler.UpdateUser)
 
@@ -100,7 +100,6 @@ func (s *Service) RoutingAndListen() {
 	router.NoRoute(func(ctx *gin.Context) {
 		response := helper.APIResponseFailure("error", http.StatusCreated)
 		ctx.JSON(http.StatusCreated, response)
-
 	})
 
 	router.Run(os.Getenv("DEPLOY_PORT"))

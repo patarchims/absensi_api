@@ -39,7 +39,7 @@ func (dh *RegionalHandler) GetKelurahanByKec(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", list)
+	response := helper.APIResponse("Ok", http.StatusOK, list)
 	dh.Logging.Info("OK")
 	c.JSON(http.StatusOK, response)
 }
@@ -69,7 +69,7 @@ func (dh *RegionalHandler) GetKabAndKec(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", list)
+	response := helper.APIResponse("Ok", http.StatusOK, list)
 	dh.Logging.Info("OK")
 	c.JSON(http.StatusOK, response)
 }
@@ -84,7 +84,8 @@ func (dh *RegionalHandler) GetKabAndKec(c *gin.Context) {
 // @Router			/prov-kab/{namaProvinsi}}	[get]
 func (dh *RegionalHandler) GetProvAndKab(c *gin.Context) {
 	namaProv := c.Param("namaProv")
-	list, err := dh.RegionalRepo.GetProvAndKab(c, namaProv)
+	list, err := dh.RegionalRepo.GetProvAndKabRepository(namaProv)
+
 	if err != nil {
 		dh.Logging.Error(err.Error())
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
@@ -99,8 +100,8 @@ func (dh *RegionalHandler) GetProvAndKab(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", list)
-	dh.Logging.Info("OK")
+	response := helper.APIResponse("Ok", http.StatusOK, list)
+	dh.Logging.Info(response)
 	c.JSON(http.StatusOK, response)
 }
 
@@ -113,7 +114,7 @@ func (dh *RegionalHandler) GetProvAndKab(c *gin.Context) {
 // @Router			/provinsi 	[get]
 func (dh *RegionalHandler) GetAllProvinsi(c *gin.Context) {
 
-	list, err := dh.RegionalRepo.GetAllProvinsi(c)
+	list, err := dh.RegionalRepo.GetAllProvinsiRepository()
 	if err != nil {
 		dh.Logging.Error(err.Error())
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
@@ -129,7 +130,7 @@ func (dh *RegionalHandler) GetAllProvinsi(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", list)
+	response := helper.APIResponse("Ok", http.StatusOK, list)
 	dh.Logging.Info("OK")
 	c.JSON(http.StatusOK, response)
 }
@@ -151,7 +152,7 @@ func (dh *RegionalHandler) GetKabupaten(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", list)
+	response := helper.APIResponse("Ok", http.StatusOK, list)
 	dh.Logging.Info("OK")
 	c.JSON(http.StatusOK, response)
 }
@@ -174,7 +175,7 @@ func (dh *RegionalHandler) GetKecamatan(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", list)
+	response := helper.APIResponse("Ok", http.StatusOK, list)
 	dh.Logging.Info("OK")
 	c.JSON(http.StatusOK, response)
 
@@ -197,7 +198,7 @@ func (dh *RegionalHandler) GetKelurahan(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", list)
+	response := helper.APIResponse("Ok", http.StatusOK, list)
 	dh.Logging.Info("OK")
 	c.JSON(http.StatusOK, response)
 

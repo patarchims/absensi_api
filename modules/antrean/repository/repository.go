@@ -78,14 +78,15 @@ func (ar *antrianRepository) LastCalled(ctx context.Context, payload *dto.Status
 	return res, err
 }
 
-func (ar *antrianRepository) DetailTaripDokterByKodeDokterStr(ctx context.Context, kdDokter string) (res antrean.KtaripDokter, err error) {
+func (ar *antrianRepository) DetailTaripDokterByKodeDokterStrRepository(kdDokter string) (res antrean.KtaripDokter, err error) {
 	query := "SELECT  * FROM vicore_lib.ktaripdokter a " +
 		"INNER JOIN vicore_hrd.kemployee b ON b.idk=a.iddokter WHERE  iddokter =?"
 
-	rs := ar.DB.WithContext(ctx).Raw(query, kdDokter).Scan(&res)
+	rs := ar.DB.Raw(query, kdDokter).Scan(&res)
 	if rs.Error != nil {
-		return res, err
+		return res, rs.Error
 	}
+
 	if rs.RowsAffected > 0 {
 		return res, nil
 	}
@@ -329,7 +330,7 @@ func (ar *antrianRepository) CheckIn(ctx context.Context, kodeBooking string, wa
 	return true
 }
 
-func (ar *antrianRepository) CheckPasienDuplikat(ctx context.Context, noka string) (isDuplicate bool) {
+func (ar *antrianRepository) CheckPasienDuplikatRepository(noka string) (isDuplicate bool) {
 
 	antrianOl := antrean.AntrianOl{}
 	if err := ar.DB.Where("noka = ? ", noka).Take(&antrianOl).Error; err != nil {
@@ -411,11 +412,11 @@ func (ar *antrianRepository) CheckAntrean(ctx context.Context, req dto.GetAntria
 		Where("nik = ?  AND  status =?", req.Nik, "tunggu").
 		Count(&jumlah)
 	if result.Error != nil {
-		return jumlah, errors.New("Data tidak di temukan")
+		return jumlah, errors.New("data tidak di temukan")
 	}
 
 	if jumlah > 0 {
-		return jumlah, errors.New("Nomor antrean hanya dapat diambil 1 kali pada tanggal yang sama")
+		return jumlah, errors.New("nomor antrean hanya dapat diambil 1 kali pada tanggal yang sama")
 	}
 
 	return jumlah, nil

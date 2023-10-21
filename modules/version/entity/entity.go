@@ -11,5 +11,5 @@ type VersionUseCase interface {
 
 // UserRepository
 type VersionRepository interface {
-	GetVersion(ctx context.Context) (res dto.Version, err error)
+	GetVersionRepository() (res dto.Version, err error)
 }

@@ -30,7 +30,7 @@ func (a *ActHandler) GetLokasiCabang(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", list)
+	response := helper.APIResponse("Ok", http.StatusOK, list)
 	c.JSON(http.StatusOK, response)
 
 }

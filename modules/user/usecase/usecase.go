@@ -30,37 +30,37 @@ func NewUserUseCase(ur entity.UserRepository) entity.UserUseCase {
 }
 
 // ABENSI MASUK
-func (us *userUseCase) AbsensiMasuk(ctx context.Context, req dto.RequestAbsensiMasuk, userID string) (res user.AbsesiModel, err error) {
+func (us *userUseCase) AbsensiMasukUsecase(jamMasuk string, tanggal string, userID string) (res user.AbsesiModel, err error) {
 	// API GOOGLE MAP BERBAYAR
 
 	// LAKUKAN VALIDASI JAM DARI REQUEST YANG DILAKUKAN
-	reqWaktu := req.Tanggal + " " + req.JamMasuk
+	reqWaktu := tanggal + " " + jamMasuk
 	jam, err := time.Parse("2006-01-02 15:04:05", reqWaktu)
 	fmt.Println(jam)
 	if err != nil {
-		message := fmt.Sprintf("Format jam 'hh:mm:ss' %s", req.JamMasuk)
+		message := fmt.Sprintf("Format jam 'hh:mm:ss' %s", jamMasuk)
 		return res, errors.New(message)
 	}
 
 	// LAKUKAN VALIDASI TANGGAL
-	valid := helper.ValidasiTanggal(req.Tanggal)
+	valid := helper.ValidasiTanggal(tanggal)
 	if !valid {
-		message := fmt.Sprintf("Format Tanggal (YYYY-MM-DD) %s", req.Tanggal)
+		message := fmt.Sprintf("Format Tanggal (YYYY-MM-DD) %s", tanggal)
 		return res, errors.New(message)
 	}
 
 	// AMBIL DATA ABSENSI SAAT MELAKUKAN ABSENSI
-	user, _ := us.userRepository.GetAbsensiByDate(ctx, req.Tanggal, userID)
+	user, _ := us.userRepository.GetAbsensiByDateRepository(tanggal, userID)
 
 	// CHECK APAKAH SUDAH MELAKUKAN ABSENSI
 	if user.JamMasuk != "" {
 		fmt.Println("Gagal Get Absensi By Data & User ID")
-		message := fmt.Sprintf("Anda sudah melakukan absen masuk pada tanggal %s", req.Tanggal)
+		message := fmt.Sprintf("Anda sudah melakukan absen masuk pada tanggal %s", tanggal)
 		return res, errors.New(message)
 	}
 
 	// SIMPAN DATA ABSENSI
-	insert, err := us.userRepository.InserAbsensiMasuk(ctx, userID, req)
+	insert, err := us.userRepository.InserAbsensiMasukRepository(userID, jamMasuk, tanggal)
 	if err != nil || insert.UidUser == "" {
 		return res, errors.New(err.Error())
 	}
@@ -70,41 +70,41 @@ func (us *userUseCase) AbsensiMasuk(ctx context.Context, req dto.RequestAbsensiM
 	return insert, nil
 }
 
-func (us *userUseCase) AbsensiKeluar(ctx context.Context, req dto.RequestAbsensiKeluar, userID string) (res user.AbsesiModel, err error) {
+func (us *userUseCase) AbsensiKeluarUsecase(jamKeluar string, tanggal string, userID string) (res user.AbsesiModel, err error) {
 	// LAKUKAN VALIDASI JAM DARI REQUEST YANG DILAKUKAN
-	reqWaktu := req.Tanggal + " " + req.JamKeluar
+	reqWaktu := tanggal + " " + jamKeluar
 	jam, err := time.Parse("2006-01-02 15:04:05", reqWaktu)
 	fmt.Println(jam)
 	if err != nil {
-		message := fmt.Sprintf("Format jam 'hh:mm:ss' %s", req.JamKeluar)
+		message := fmt.Sprintf("Format jam 'hh:mm:ss' %s", jamKeluar)
 		return res, errors.New(message)
 	}
 
 	// LAKUKAN VALIDASI TANGGAL
-	valid := helper.ValidasiTanggal(req.Tanggal)
+	valid := helper.ValidasiTanggal(tanggal)
 	if !valid {
-		message := fmt.Sprintf("Format Tanggal (YYYY-MM-DD) %s", req.Tanggal)
+		message := fmt.Sprintf("Format Tanggal (YYYY-MM-DD) %s", tanggal)
 		return res, errors.New(message)
 	}
 
 	// AMBIL DATA ABSENSI SAAT MELAKUKAN ABSENSI
-	user, _ := us.userRepository.GetAbsensiByDate(ctx, req.Tanggal, userID)
+	user, _ := us.userRepository.GetAbsensiByDateRepository(tanggal, userID)
 
 	// CHECK APAKAH SUDAH
 	// MELAKUKAN ABSENSI
 
 	if user.JamMasuk == "00:00:00" || user.JamMasuk == "" {
-		message := fmt.Sprintf("Anda belum melakukan absensi masuk pada tanggal %s", req.Tanggal)
+		message := fmt.Sprintf("Anda belum melakukan absensi masuk pada tanggal %s", tanggal)
 		return res, errors.New(message)
 	}
 
 	if user.JamKeluar != "00:00:00" {
-		message := fmt.Sprintf("Anda sudah melakukan absensi keluar pada tanggal %s", req.Tanggal)
+		message := fmt.Sprintf("Anda sudah melakukan absensi keluar pada tanggal %s", tanggal)
 		return res, errors.New(message)
 	}
 
 	// SIMPAN DATA ABSENSI
-	insert, err := us.userRepository.AbsensiKeluar(ctx, userID, req)
+	insert, err := us.userRepository.AbsensiKeluarRepository(userID, jamKeluar, tanggal)
 	if err != nil || insert.UidUser == "" {
 		return res, errors.New(err.Error())
 	}
@@ -114,22 +114,20 @@ func (us *userUseCase) AbsensiKeluar(ctx context.Context, req dto.RequestAbsensi
 	return res, nil
 }
 
-func (us *userUseCase) ValidasiTanggal(ctx context.Context, req string) (isTrue bool) {
+func (us *userUseCase) ValidasiTanggalUsecase(req string) (isTrue bool) {
 	value := "((19|20)\\d\\d)-(0?[1-9]|1[012])-(0?[1-9]|[12][0-9]|3[01])"
 	re := regexp.MustCompile(value)
 	return re.MatchString(req)
 }
 
-func (us *userUseCase) SaveAreaAbsensi(ctx context.Context, userID string, req dto.ReqSaveAreaAbsensi) (res user.KemployModel, err error) {
-	user, err := us.userRepository.SearchUserByID(ctx, userID)
+func (us *userUseCase) SaveAreaAbsensiUsecase(userID string, kodeLokasi string) (res user.KemployModel, err error) {
+	user, err := us.userRepository.SearchUserByIDRepository(userID)
 	if err != nil {
 		return res, errors.New("gagal save data")
 	}
-
-	// JIKA USER DITEMUKAN
-	// AMIL DATA USER
+	// JIKA USER DITEMUKAN AMIL DATA USER
 	// UPDATE PADA TABLE KEMPLOY
-	userData, err := us.userRepository.UpdateKodeLokasiKemploy(ctx, user.Nik, req.KodeLokasi)
+	userData, err := us.userRepository.UpdateKodeLokasiKemployRepository(user.Nik, kodeLokasi)
 	if err != nil {
 		return res, errors.New("gagal save data")
 	}
@@ -137,16 +135,16 @@ func (us *userUseCase) SaveAreaAbsensi(ctx context.Context, userID string, req d
 	return userData, nil
 }
 
-func (us *userUseCase) VerifikasiData(ctx context.Context, req dto.ReqVerifikasiData) (res user.OTPUser, err error) {
+func (us *userUseCase) VerifikasiDataUsecase(nik string, email string) (res user.OTPUser, err error) {
 	// CEK APAKAH USER SUDAH ADA DI APLIKASI MOBILE ?
-	userDetail, errs := us.userRepository.SearchUserByNik(ctx, req.Nik)
+	userDetail, errs := us.userRepository.SearchUserByNikRepository(nik)
 	if userDetail.Nik != "" || len(userDetail.Nik) > 0 || errs != nil {
 		message := fmt.Sprintf("Data Anda sebelumnya sudah terdaftar sebagai pengguna Mobile %s. Silahkan login", os.Getenv("CONFIG_NAME_APP"))
 		return res, errors.New(message)
 	}
 
 	// CEK USER APAKAH ADA DI KEMPLOY
-	userKemploy, err := us.userRepository.SearchUserKemploy(ctx, req.Nik)
+	userKemploy, err := us.userRepository.SearchUserKemployRepository(nik)
 	if err != nil || userKemploy.Ktp == "" || len(userDetail.Nik) > 0 {
 		message := fmt.Sprintf("Nik tidak terdaftar pada Sistem ", os.Getenv("CONFIG_NAME_APP"))
 		return res, errors.New(message)
@@ -159,22 +157,16 @@ func (us *userUseCase) VerifikasiData(ctx context.Context, req dto.ReqVerifikasi
 	otpKode := strconv.Itoa(int(exp))
 	otpStr := otpKode[6:10]
 
-	userOPT, err := us.userRepository.SaveOPT(ctx, req.Email, otpStr, userKemploy.Ktp)
+	userOPT, err := us.userRepository.SaveOPTRepository(email, otpStr, userKemploy.Ktp)
 
-	helper.SendMail(req.Email, req.Email, otpStr)
+	helper.SendMail(email, email, otpStr)
 
 	return userOPT, nil
 }
 
-func (us *userUseCase) CreateAccountUser(ctx context.Context, idOTP string, req dto.ReqCreateAccountUser) (res user.UserModel, err error) {
+func (us *userUseCase) CreateAccountUserUsecase(idOTP string, req dto.ReqCreateAccountUser) (res user.UserModel, err error) {
 	// Ambil data dari table otp
-	kodeOTP, _ := us.userRepository.FindOTPByID(ctx, idOTP)
-
-	// BUAT AKUN DARI DATA OTP
-	// var sha = sha1.New()
-	// sha.Write([]byte(req.NewPassword))
-	// var encrypted = sha.Sum(nil)
-	// var passStr = fmt.Sprintf("%x", encrypted)
+	kodeOTP, _ := us.userRepository.FindOTPByIDRepository(idOTP)
 
 	// DECRIPT PASSWORD USER
 	passwordHash, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.MinCost)
@@ -187,7 +179,7 @@ func (us *userUseCase) CreateAccountUser(ctx context.Context, idOTP string, req 
 
 	// INSERT DATA USER
 	dataUser := user.UserModel{UidUser: uuid.NewString(), Nik: kodeOTP.Nik, Password: string(passwordHash), IdDevice: req.IdDevice, NamaDevice: req.NamaDevice, TokenDevice: req.TokenDevice}
-	user, err := us.userRepository.InsertDataUser(ctx, dataUser)
+	user, err := us.userRepository.InsertDataUserRepository(dataUser)
 
 	if err != nil {
 		message := fmt.Sprintf("User gagal didaftarkan %s", "")
@@ -197,8 +189,8 @@ func (us *userUseCase) CreateAccountUser(ctx context.Context, idOTP string, req 
 	return user, nil
 }
 
-func (us *userUseCase) UserSersion(ctx context.Context, userID string) (res user.KemployModel, err error) {
-	chekUser, err := us.userRepository.SearchUserByID(ctx, userID)
+func (us *userUseCase) UserSersionUsecase(userID string) (res user.KemployModel, err error) {
+	chekUser, err := us.userRepository.SearchUserByIDRepository(userID)
 
 	if err != nil {
 		return res, errors.New("token expired")
@@ -206,7 +198,7 @@ func (us *userUseCase) UserSersion(ctx context.Context, userID string) (res user
 
 	// GENERATE NEW TOKEN
 	token, _ := rest.GenerateUserToken(chekUser.UidUser)
-	kemploy, _ := us.userRepository.SearchUserKemploy(ctx, chekUser.Nik)
+	kemploy, _ := us.userRepository.SearchUserKemployRepository(chekUser.Nik)
 	kemploy.Token = token["token"]
 	kemploy.RefreshToken = token["refresh_token"]
 	kemploy.Tgllahir = kemploy.Tgllahir[0:10]
@@ -214,20 +206,19 @@ func (us *userUseCase) UserSersion(ctx context.Context, userID string) (res user
 	return kemploy, nil
 }
 
-func (us *userUseCase) SignInNiWithDeviceUser(ctx context.Context, req dto.RequestLoginWithDevices) (res user.KemployModel, err error) {
-	// VALIDASI BY NIK
-	// JIKA NIK TIDAK DITEMUKAN DI TABLE USER,
+func (us *userUseCase) SignInNiWithDeviceUserUsecase(nik string, password string, tokenDevice string) (res user.KemployModel, err error) {
+	// VALIDASI BY NIK JIKA NIK TIDAK DITEMUKAN DI TABLE USER,
 	// User dengan nik tersebut belum terdaftar.
-	chekUser, err := us.userRepository.SearchUserByNik(ctx, req.Nik)
+	chekUser, err := us.userRepository.SearchUserByNikRepository(nik)
 
 	if err != nil || chekUser.Nik == "" {
-		message := fmt.Sprintf("User dengan nik %s, belum terdaftar", req.Nik)
+		message := fmt.Sprintf("User dengan nik %s, belum terdaftar, nik")
 		return res, errors.New(message)
 	}
 
 	// VALIDASI PASSWORD
 	// VERIFIKASI HASH PASSWORD
-	err = bcrypt.CompareHashAndPassword([]byte(chekUser.Password), []byte(req.Password))
+	err = bcrypt.CompareHashAndPassword([]byte(chekUser.Password), []byte(password))
 	if err != nil {
 		message := fmt.Sprintf("Password tidak sesuai %s", "")
 		return res, errors.New(message)
@@ -235,14 +226,14 @@ func (us *userUseCase) SignInNiWithDeviceUser(ctx context.Context, req dto.Reque
 
 	// VALIDASI DEVICE ID
 	// VERIFIKASI DEVICE ID
-	if req.TokenDevices != chekUser.TokenDevice {
-		message := fmt.Sprintf("User dengan nik %s, sudah login dengan devices %s", req.Nik, chekUser.NamaDevice)
+	if tokenDevice != chekUser.TokenDevice {
+		message := fmt.Sprintf("User dengan nik %s, sudah login dengan devices %s", nik, chekUser.NamaDevice)
 		return res, errors.New(message)
 	}
 
 	// GENERATE NEW TOKEN
 	token, _ := rest.GenerateUserToken(chekUser.UidUser)
-	kemploy, _ := us.userRepository.SearchUserKemploy(ctx, chekUser.Nik)
+	kemploy, _ := us.userRepository.SearchUserKemployRepository(chekUser.Nik)
 	kemploy.Tgllahir = kemploy.Tgllahir[0:10]
 	kemploy.Token = token["token"]
 	kemploy.RefreshToken = token["refresh_token"]
@@ -250,14 +241,14 @@ func (us *userUseCase) SignInNiWithDeviceUser(ctx context.Context, req dto.Reque
 	return kemploy, nil
 }
 
-func (us *userUseCase) ResendKodeOTP(ctx context.Context, emailString string, userID string, nikUser string) (res user.OTPUser, err error) {
+func (us *userUseCase) ResendKodeOTPUsecase(emailString string, userID string, nikUser string) (res user.OTPUser, err error) {
 	// JIKA ADA EMAIL, KIRIMKAN KODE OTP
 	exp := time.Now().Add(time.Minute + 5).Unix()
 	otpKode := strconv.Itoa(int(exp))
 	otpStr := otpKode[6:10]
 
 	// SIMPAN KODE OTP
-	kodeOPT, errs := us.userRepository.SaveOPT(ctx, emailString, otpStr, nikUser)
+	kodeOPT, errs := us.userRepository.SaveOPTRepository(emailString, otpStr, nikUser)
 	if errs != nil {
 		message := fmt.Sprintf("Kode OPT gagal dikirim %s", "")
 		return kodeOPT, errors.New(message)
@@ -268,40 +259,41 @@ func (us *userUseCase) ResendKodeOTP(ctx context.Context, emailString string, us
 	return kodeOPT, nil
 }
 
-func (us *userUseCase) ChangePassword(ctx context.Context, userID int, req dto.RequestUpdatePassword) (err error) {
-	userDetail, err := us.userRepository.GetUserByID(ctx, userID)
+func (us *userUseCase) ChangePasswordUsecase(userID int, newPassword string, oldPassword string) (err error) {
+	userDetail, err := us.userRepository.GetUserByIDRepository(userID)
 
 	if err != nil {
 		message := fmt.Sprintf("Password user dengan nik %s, tidak dapat diubah", userDetail.Nik)
 		return errors.New(message)
 	}
 
-	err = bcrypt.CompareHashAndPassword([]byte(userDetail.Password), []byte(req.OldPassword))
+	errs := bcrypt.CompareHashAndPassword([]byte(userDetail.Password), []byte(oldPassword))
 
-	if err != nil {
+	if errs != nil {
 		message := fmt.Sprintf("Password tidak sesuai%s", "")
 		return errors.New(message)
 	}
 
-	if len(req.NewPassword) < 5 {
+	if len(newPassword) < 5 {
 		message := fmt.Sprintf("Password terdiri setidaknya 6(enam) karakter %s", "")
 		return errors.New(message)
 	}
 
-	if req.NewPassword == req.OldPassword {
+	if newPassword == oldPassword {
 		message := fmt.Sprintf("Password tidak boleh sama dengan sebelumnya %s", "")
 		return errors.New(message)
 	}
 
 	// DECRIPT PASSWORD USER
-	passwordHash, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.MinCost)
-	if err != nil {
-		return err
+	passwordHash, errss := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.MinCost)
+
+	if errss != nil {
+		return errss
 	}
 
 	// JIKA PASSWORD LAMA SESUAI,
 	// UBAH PASSWORD
-	errg := us.userRepository.UpdatePasswordUser(ctx, string(passwordHash), userDetail)
+	errg := us.userRepository.UpdatePasswordUserRepository(string(passwordHash), userDetail)
 
 	if errg != nil {
 		return errg
@@ -311,7 +303,8 @@ func (us *userUseCase) ChangePassword(ctx context.Context, userID int, req dto.R
 
 }
 
-func (us *userUseCase) ValidasiJamPulang(ctx context.Context, req dto.RequestAbsenKeluar, user user.ApiUser, instansi user.InstansiModel) (jamPulang string, err error) {
+func (us *userUseCase) ValidasiJamPulangUsecase(req dto.RequestAbsenKeluar, user user.ApiUser, instansi user.InstansiModel) (jamPulang string, err error) {
+
 	// Ambil sift user
 	var shift string
 	switch req.Shift {
@@ -352,20 +345,19 @@ func (us *userUseCase) ValidasiJamPulang(ctx context.Context, req dto.RequestAbs
 
 func (us *userUseCase) SignInByNik(ctx context.Context, req dto.RequesLoginByNIKtHeader) (err error) {
 	// Cek Apakah NIK terdaftar pada sistem
-
 	return nil
 }
 
-func (us *userUseCase) UpdatePhotoUser(ctx context.Context, user user.Users, path string) (err error) {
+func (us *userUseCase) UpdatePhotoUserUsecase(user user.Users, path string) (err error) {
 	if user.Status == "Karyawan" {
-		_, err := us.userRepository.UpdatePhotoKaryawan(ctx, path, user)
+		_, err := us.userRepository.UpdatePhotoKaryawanRepository(path, user)
 		if err != nil {
 			return err
 		}
 	}
 
 	if user.Status == "Pasien" {
-		_, err := us.userRepository.UpdatePhotoPasien(ctx, path, user)
+		_, err := us.userRepository.UpdatePhotoPasienRepository(path, user)
 		if err != nil {
 			return err
 		}

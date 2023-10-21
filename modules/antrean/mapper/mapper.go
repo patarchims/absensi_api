@@ -7,7 +7,7 @@ import (
 )
 
 type IAntrianMapper interface {
-	ToAntrianOlModel(data dto.RegisterPasienBaruRequest) (antrianOL antrian.AntrianOl)
+	ToAntrianOlModelMapper(data dto.RegisterPasienBaruRequest) (antrianOL antrian.AntrianOl)
 	ToJadwalOperasiDTO(jadopOls []antrian.JadopOl, isForPasien bool) (jadopOlsDTO []dto.JadwalOperasiDTO)
 	ToSisaAntranDTO(res map[string]any) (data dto.SisaANtreanDTO)
 	ToJadwalResponse(jadwal []antrean.LibKtaripDokter, hari string) (data []dto.JadwalDokterResponse)

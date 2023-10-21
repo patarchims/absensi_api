@@ -39,9 +39,9 @@ func (ur *userRepository) GetByID(ctx context.Context, userID int) (user user.Ap
 	return user, nil
 }
 
-func (ur *userRepository) GetUserByID(ctx context.Context, userID int) (res user.Users, err error) {
+func (ur *userRepository) GetUserByIDRepository(userID int) (res user.Users, err error) {
 	query := `SELECT * FROM vicore_api.user WHERE id_user=? LIMIT 1`
-	result := ur.DB.WithContext(ctx).Raw(query, userID).Scan(&res)
+	result := ur.DB.Raw(query, userID).Scan(&res)
 
 	if result.Error != nil {
 		message := fmt.Sprintf("Error %s, Data tidak ditemukan", err.Error())
@@ -121,7 +121,7 @@ func (ur *userRepository) CheckAbsenKeluar(ctx context.Context, userID int, req 
 	return res, nil
 }
 
-func (ur *userRepository) GetAbsensiByDate(ctx context.Context, tanggal string, userID string) (res user.AbsesiModel, err error) {
+func (ur *userRepository) GetAbsensiByDateRepository(tanggal string, userID string) (res user.AbsesiModel, err error) {
 	result := ur.DB.Where("tanggal = ? AND uid_user = ?", tanggal, userID).Find(&res)
 	if result.Error != nil {
 		return res, err
@@ -155,8 +155,8 @@ func (ur *userRepository) InsertAbsenMasuk(ctx context.Context, userID int, req 
 
 }
 
-func (ur *userRepository) InserAbsensiMasuk(ctx context.Context, userID string, req dto.RequestAbsensiMasuk) (res user.AbsesiModel, err error) {
-	absensiMasuk := user.AbsesiModel{UidAbsensi: uuid.NewString(), UidUser: userID, Tanggal: req.Tanggal, JamMasuk: req.JamMasuk}
+func (ur *userRepository) InserAbsensiMasukRepository(userID string, jamMasuk string, tanggal string) (res user.AbsesiModel, err error) {
+	absensiMasuk := user.AbsesiModel{UidAbsensi: uuid.NewString(), UidUser: userID, Tanggal: tanggal, JamMasuk: jamMasuk}
 	result := ur.DB.Create(&absensiMasuk).Scan(&res)
 
 	if result.Error != nil {
@@ -166,8 +166,8 @@ func (ur *userRepository) InserAbsensiMasuk(ctx context.Context, userID string, 
 	return res, nil
 }
 
-func (ur *userRepository) AbsensiKeluar(ctx context.Context, userID string, req dto.RequestAbsensiKeluar) (res user.AbsesiModel, err error) {
-	result := ur.DB.Model(res).Where("tanggal = ? AND uid_user = ?", req.Tanggal, userID).Updates(user.AbsesiModel{JamKeluar: req.JamKeluar}).Find(&res)
+func (ur *userRepository) AbsensiKeluarRepository(userID string, jamKeluar string, tanggal string) (res user.AbsesiModel, err error) {
+	result := ur.DB.Model(res).Where("tanggal = ? AND uid_user = ?", tanggal, userID).Updates(user.AbsesiModel{JamKeluar: jamKeluar}).Find(&res)
 	if result.Error != nil {
 		message := fmt.Sprintf("Error %s, Data tidak dapat disimpan", err.Error())
 		return res, errors.New(message)
@@ -222,13 +222,13 @@ func (ur *userRepository) RiwayatAbsen(ctx context.Context, userID int, req dto.
 	return res, nil
 }
 
-func (ur *userRepository) RiwayatAbsenWithLimit(ctx context.Context, userID int) (res []user.Absensi, err error) {
+func (ur *userRepository) RiwayatAbsenWithLimitRepository(userID int) (res []user.Absensi, err error) {
 	t := time.Now()
 	bulan := t.Month()
 	tahun := t.Year()
 
 	query := `SELECT * FROM vicore_api.absensi WHERE id_user=? AND YEAR(tanggal)=? AND MONTH(tanggal) =? ORDER BY id DESC LIMIT 6 `
-	result := ur.DB.WithContext(ctx).Raw(query, userID, tahun, int(bulan)).Scan(&res)
+	result := ur.DB.Raw(query, userID, tahun, int(bulan)).Scan(&res)
 
 	if result.Error != nil {
 		message := fmt.Sprintf("Error %s, Data tidak ditemukan", err.Error())
@@ -263,11 +263,11 @@ func (ur *userRepository) CariPasienByNik(ctx context.Context, req dto.RequestCa
 	return res, nil
 }
 
-func (ur *userRepository) InsertDataUser(ctx context.Context, data user.UserModel) (res user.UserModel, err error) {
+func (ur *userRepository) InsertDataUserRepository(data user.UserModel) (res user.UserModel, err error) {
 	result := ur.DB.Create(&data).Scan(&data)
 
 	if result.Error != nil {
-		return data, err
+		return data, result.Error
 	}
 
 	return data, nil
@@ -284,27 +284,27 @@ func (ur *userRepository) OTPVerify(ctx context.Context, kodeOTP string, idOTP s
 	return res, nil
 }
 
-func (ur *userRepository) FindOTPByID(ctx context.Context, idOTP string) (res user.OTPUser, err error) {
+func (ur *userRepository) FindOTPByIDRepository(idOTP string) (res user.OTPUser, err error) {
 	result := ur.DB.Where("uid_otp = ?", idOTP).First(&res)
 
 	if result.Error != nil {
-		return res, err
+		return res, result.Error
 	}
 
 	return res, nil
 }
 
 // KodeCabModel
-func (ur *userRepository) UpdateKodeLokasiKemploy(ctx context.Context, nik string, kodeLokasi string) (res user.KemployModel, err error) {
+func (ur *userRepository) UpdateKodeLokasiKemployRepository(nik string, kodeLokasi string) (res user.KemployModel, err error) {
 	result := ur.DB.Model(&res).Where("ktp = ?", nik).Update("kode_lokasi", kodeLokasi).Preload("KantorCabangModel", "kode = ?", kodeLokasi).Find(&res)
 	if result.Error != nil {
-		return res, err
+		return res, result.Error
 	}
 
 	return res, err
 }
 
-func (ur *userRepository) SearchUserByNik(ctx context.Context, nik string) (res user.UserModel, err error) {
+func (ur *userRepository) SearchUserByNikRepository(nik string) (res user.UserModel, err error) {
 	result := ur.DB.Where("nik = ?", nik).First(&res)
 
 	if result.Error != nil {
@@ -314,7 +314,7 @@ func (ur *userRepository) SearchUserByNik(ctx context.Context, nik string) (res 
 	return res, nil
 }
 
-func (ur *userRepository) SearchUserByID(c context.Context, userID string) (res user.UserModel, err error) {
+func (ur *userRepository) SearchUserByIDRepository(userID string) (res user.UserModel, err error) {
 	result := ur.DB.Where("uid_user = ?", userID).First(&res)
 
 	if result.Error != nil {
@@ -324,19 +324,19 @@ func (ur *userRepository) SearchUserByID(c context.Context, userID string) (res 
 	return res, nil
 }
 
-func (ur *userRepository) SaveOPT(ctx context.Context, email string, kodeOPT string, nikUser string) (opt user.OTPUser, err error) {
+func (ur *userRepository) SaveOPTRepository(email string, kodeOPT string, nikUser string) (opt user.OTPUser, err error) {
 	data := user.OTPUser{KodeOtp: kodeOPT, Nik: nikUser, Email: email, UidOtp: uuid.NewString()}
 
 	result := ur.DB.Create(&data)
 
 	if result.Error != nil {
-		return data, err
+		return data, result.Error
 	}
 
 	return data, nil
 }
 
-func (ur *userRepository) SearchUserKemploy(ctx context.Context, nik string) (res user.KemployModel, err error) {
+func (ur *userRepository) SearchUserKemployRepository(nik string) (res user.KemployModel, err error) {
 	result := ur.DB.Where("ktp = ?", nik).Preload("KantorCabangModel").Find(&res)
 
 	if result.Error != nil {
@@ -345,18 +345,18 @@ func (ur *userRepository) SearchUserKemploy(ctx context.Context, nik string) (re
 	return res, err
 }
 
-func (ur *userRepository) SearhUserByNIK(ctx context.Context, nik string) (res user.UserModel, err error) {
+func (ur *userRepository) SearhUserByNIKRepository(nik string) (res user.UserModel, err error) {
 	result := ur.DB.Where("nik = ?", nik).First(&res)
 
 	if result.Error != nil {
-		return res, err
+		return res, result.Error
 	}
 	return res, err
 }
 
-func (ur *userRepository) CariUserByNIK(ctx context.Context, nikUser string) (res user.Users, err error) {
+func (ur *userRepository) CariUserByNIKRepository(nikUser string) (res user.Users, err error) {
 	query := "SELECT * FROM vicore_api.user WHERE nik=? LIMIT 1"
-	result := ur.DB.WithContext(ctx).Raw(query, nikUser).Scan(&res)
+	result := ur.DB.Raw(query, nikUser).Scan(&res)
 
 	if result.Error != nil {
 		return res, err
@@ -581,12 +581,12 @@ func (ur *userRepository) UpdateAkunKaryawan(ctx context.Context, req dto.Reques
 
 }
 
-func (ur *userRepository) UpdatePhotoKaryawan(ctx context.Context, filePath string, user user.Users) (res user.Kemploye, err error) {
+func (ur *userRepository) UpdatePhotoKaryawanRepository(filePath string, user user.Users) (res user.Kemploye, err error) {
 	query := "UPDATE vicore_hrd.kemployee SET filephoto =? WHERE ktp=?"
-	result := ur.DB.WithContext(ctx).Raw(query, filePath, user.Nik).Scan(&res)
+	result := ur.DB.Raw(query, filePath, user.Nik).Scan(&res)
 
 	if result.Error != nil {
-		return res, err
+		return res, result.Error
 	}
 	return res, nil
 }
@@ -601,23 +601,24 @@ func (ur *userRepository) UpdatePasswordUserByNIK(ctx context.Context, newPasswo
 
 	return nil
 }
-func (ur *userRepository) UpdatePasswordUser(ctx context.Context, newPassword string, userDetail user.Users) (err error) {
+
+func (ur *userRepository) UpdatePasswordUserRepository(newPassword string, userDetail user.Users) (err error) {
 	query := "UPDATE vicore_api.user SET password=? WHERE nik=?"
-	result := ur.DB.WithContext(ctx).Raw(query, newPassword, userDetail.Nik)
+	result := ur.DB.Raw(query, newPassword, userDetail.Nik)
 
 	if result.Error != nil {
-		return err
+		return result.Error
 	}
 
 	return nil
 }
 
-func (ur *userRepository) UpdatePhotoPasien(ctx context.Context, filePath string, user user.Users) (res user.ProfilePasien, err error) {
+func (ur *userRepository) UpdatePhotoPasienRepository(filePath string, user user.Users) (res user.ProfilePasien, err error) {
 	query := "UPDATE vicore_his.dprofilpasien SET link_foto =? WHERE nik=?"
-	result := ur.DB.WithContext(ctx).Raw(query, filePath, user.Nik).Scan(&res)
+	result := ur.DB.Raw(query, filePath, user.Nik).Scan(&res)
 
 	if result.Error != nil {
-		return res, err
+		return res, result.Error
 	}
 	return res, nil
 }
@@ -634,7 +635,7 @@ func (ur *userRepository) SaveDeviceUser(ctx context.Context, req dto.RequesLogi
 	return res, nil
 }
 
-func (ur *userRepository) SendOtpToEmail(ctx context.Context, strNIK string, strEmail string) (res user.KodeOtp, err error) {
+func (ur *userRepository) SendOtpToEmailRepository(strNIK string, strEmail string) (res user.KodeOtp, err error) {
 
 	if len(strEmail) == 0 {
 		return res, errors.New("email tidak valid, Tidak dapat mengirimkan kode OTP")

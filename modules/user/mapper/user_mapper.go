@@ -45,7 +45,7 @@ func (a *UserMapperImpl) ToSendOTP(data user.KodeOtp, userStatus string, email s
 	}
 
 }
-func (a *UserMapperImpl) ToAbsensiResponse(data user.AbsesiModel) (value dto.UserAbsensiResponse) {
+func (a *UserMapperImpl) ToAbsensiResponseMapper(data user.AbsesiModel) (value dto.UserAbsensiResponse) {
 	return dto.UserAbsensiResponse{
 		JamKeluar: data.JamKeluar,
 		JamMasuk:  data.JamMasuk,

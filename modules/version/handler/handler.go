@@ -23,13 +23,14 @@ type VersionHandler struct {
 // @Router			/version		[get]
 func (uh *VersionHandler) GetVersion(c *gin.Context) {
 
-	value, err := uh.VersionRepo.GetVersion(c)
+	value, err := uh.VersionRepo.GetVersionRepository()
+
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Ok", value)
+	response := helper.APIResponse("Ok", http.StatusOK, value)
 	c.JSON(http.StatusOK, response)
 }

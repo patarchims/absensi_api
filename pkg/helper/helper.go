@@ -14,6 +14,7 @@ import (
 	"github.com/gin-contrib/multitemplate"
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
+	"github.com/gofiber/fiber/v2"
 	"github.com/vonage/vonage-go-sdk"
 	"golang.org/x/crypto/bcrypt"
 	"gopkg.in/gomail.v2"
@@ -47,11 +48,10 @@ func APIResponseFailure(message string, code int) FailureResponse {
 	return jsonResponse
 }
 
-func APIResponse(message string, code int, status string, data interface{}) Response {
+func APIResponse(message string, code int, data interface{}) Response {
 	meta := Meta{
 		Message: message,
 		Code:    code,
-		// Status:  status,
 	}
 
 	jsonResponse := Response{
@@ -86,6 +86,13 @@ func Hash(password string) (string, error) {
 
 func GetUserIDByToken(c *gin.Context) (user string) {
 	userID := c.MustGet("userID")
+	var decodedByte, _ = base64.StdEncoding.DecodeString(userID.(string))
+	var decodedString = string(decodedByte)
+	return decodedString
+}
+
+func GetUserIDByTokenFiber(c *fiber.Ctx) (user string) {
+	userID := c.Locals("userID")
 	var decodedByte, _ = base64.StdEncoding.DecodeString(userID.(string))
 	var decodedString = string(decodedByte)
 	return decodedString

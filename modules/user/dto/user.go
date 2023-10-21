@@ -22,8 +22,7 @@ type (
 		RefreshToken string `json:"refresh_token" bson:"refresh_token"`
 	}
 
-	// RequestLogin
-	// With Devices
+	// RequestLogin  With Devices
 	RequestLoginWithDevices struct {
 		Nik          string `json:"nik"  binding:"required" bson:"nik"`
 		Password     string `json:"password"  binding:"required" bson:"password"`

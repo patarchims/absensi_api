@@ -56,7 +56,7 @@ func Upgrade(w http.ResponseWriter, r *http.Request) (*websocket.Conn, error) {
 
 func (uh *ObrolanHandler) GetInbox(c *gin.Context) {
 	userID := c.MustGet("userID").(int)
-	user, er := uh.UserRepository.GetUserByID(c, userID)
+	user, er := uh.UserRepository.GetUserByIDRepository(userID)
 
 	if er != nil {
 		response := helper.APIResponseFailure(er.Error(), http.StatusCreated)
@@ -75,7 +75,7 @@ func (uh *ObrolanHandler) GetInbox(c *gin.Context) {
 
 	m["list"] = obrolan
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Success", m)
+	response := helper.APIResponse("Success", http.StatusOK, m)
 	c.JSON(http.StatusOK, response)
 
 }
@@ -101,7 +101,7 @@ func (uh *ObrolanHandler) DeleteInboxByUser(c *gin.Context) {
 	}
 
 	userID := c.MustGet("userID").(int)
-	user, er := uh.UserRepository.GetUserByID(c, userID)
+	user, er := uh.UserRepository.GetUserByIDRepository(userID)
 	if er != nil {
 		response := helper.APIResponseFailure(er.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -121,7 +121,7 @@ func (uh *ObrolanHandler) DeleteInboxByUser(c *gin.Context) {
 
 	m["list"] = value
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Success", m)
+	response := helper.APIResponse("Success", http.StatusOK, m)
 	c.JSON(http.StatusOK, response)
 }
 
@@ -146,7 +146,7 @@ func (uh *ObrolanHandler) ReadInboxByUser(c *gin.Context) {
 	}
 
 	userID := c.MustGet("userID").(int)
-	user, er := uh.UserRepository.GetUserByID(c, userID)
+	user, er := uh.UserRepository.GetUserByIDRepository(userID)
 
 	if er != nil {
 		response := helper.APIResponseFailure(er.Error(), http.StatusCreated)
@@ -167,7 +167,7 @@ func (uh *ObrolanHandler) ReadInboxByUser(c *gin.Context) {
 
 	m["list"] = value
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Success", m)
+	response := helper.APIResponse("Success", http.StatusOK, m)
 	c.JSON(http.StatusOK, response)
 }
 
@@ -181,7 +181,7 @@ func (uh *ObrolanHandler) ReadInboxByUser(c *gin.Context) {
 // @Router			/inbox				[post]
 func (uh *ObrolanHandler) GetInboxWithReadBy(c *gin.Context) {
 	userID := c.MustGet("userID").(int)
-	user, er := uh.UserRepository.GetUserByID(c, userID)
+	user, er := uh.UserRepository.GetUserByIDRepository(userID)
 
 	if er != nil {
 		response := helper.APIResponseFailure(er.Error(), http.StatusCreated)
@@ -200,7 +200,7 @@ func (uh *ObrolanHandler) GetInboxWithReadBy(c *gin.Context) {
 
 	m["list"] = obrolan
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Success", m)
+	response := helper.APIResponse("Success", http.StatusOK, m)
 	c.JSON(http.StatusOK, response)
 
 }
@@ -303,7 +303,7 @@ func (uh *ObrolanHandler) SendMessage(c *gin.Context) {
 func (uh *ObrolanHandler) ShowMessage(c *gin.Context) {
 
 	userID := c.MustGet("userID").(int)
-	user, er := uh.UserRepository.GetUserByID(c, userID)
+	user, er := uh.UserRepository.GetUserByIDRepository(userID)
 
 	if er != nil {
 		response := helper.APIResponseFailure(er.Error(), http.StatusCreated)
@@ -319,7 +319,7 @@ func (uh *ObrolanHandler) ShowMessage(c *gin.Context) {
 		return
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, "Success", obrolan)
+	response := helper.APIResponse("Success", http.StatusOK, obrolan)
 	c.JSON(http.StatusOK, response)
 }
 

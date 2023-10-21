@@ -108,5 +108,6 @@ func RunApplication() {
 	}
 
 	// ROUTING APP
-	service.RoutingAndListen()
+	// service.RoutingAndListen()
+	service.RoutingFiberAndListen(logging)
 }

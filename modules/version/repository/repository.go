@@ -3,9 +3,7 @@ package repository
 import (
 	"absensi_api/modules/version/dto"
 	"absensi_api/modules/version/entity"
-	"context"
 	"errors"
-	"log"
 
 	"gorm.io/gorm"
 )
@@ -20,13 +18,12 @@ func NewVersionRepository(db *gorm.DB) entity.VersionRepository {
 	}
 }
 
-func (vr *versionRepository) GetVersion(ctx context.Context) (res dto.Version, err error) {
+func (vr *versionRepository) GetVersionRepository() (res dto.Version, err error) {
 
 	query := `SELECT * from vicore_api.app_version`
-	result := vr.DB.WithContext(ctx).Raw(query).Scan(&res)
+	result := vr.DB.Raw(query).Scan(&res)
 
 	if result.Error != nil {
-		log.Println(ctx, "[Error Query]", err)
 		return res, errors.New("Version tidak ditemukan")
 	}
 
