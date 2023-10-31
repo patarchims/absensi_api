@@ -38,7 +38,6 @@ type AntrianRepository interface {
 	GetSisaAntreanRepository(req dto.GetSisaAntrianRequest) (res dto.SisaAntreanResponse, err error)
 	LastCalledRepository(payload *dto.StatusAntrianRequest) (res antrean.LastCalled, err error)
 	JmlAntreanRepository(payload *dto.StatusAntrianRequest, kodeDokter string) (res int, err error)
-
 	GetMobileJknByKodebookingRepository(kodebooking string) (res dto.GetMobileJknByKodebookingDTO, err error)
 
 	GetAntreanByKodeBookingRepository(kodeBooking string) (antrianOL antrean.AntrianOl, err error)
@@ -48,7 +47,7 @@ type AntrianRepository interface {
 	CheckAntreanByNIKRepository(req dto.GetAntrianNonBPJSRequest) (jumlah int64, err error)
 	CheckDokterLiburRepository(tglPeriksa string, kodeDokter string) (dokterLiburs antrean.LiburOl, err error)
 	InsertAntreanMjknRepository(req dto.GetAntrianRequest, detailKTaripDokter antrean.KtaripDokter, kotaHariIni int, detailPoli antrean.KPelayanan, noRM string, detaiProfilPasien antrean.Dprofilpasien) (response dto.InsertPasienDTO, err error)
-	// CheckJadwalPraktekRepository(tglPeriksa string, idDokter string) (jadwal int64, err error)
+	CheckJadwalPraktekRepository(tglPeriksa string, idDokter string) (jadwal int64, err error)
 
 	// JADWAL DOKTER
 	GetJadwalDokterRepository(strKodePoli string, strToday string, strDay string) (res []antrean.LibKtaripDokter, err error)

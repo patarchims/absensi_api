@@ -465,7 +465,7 @@ func (ar *antrianRepository) CheckKuotaRepository(tglPeriksa string, idDokter st
 	return true
 }
 
-func (ar *antrianRepository) DetailProfilPasien(nik string) (dprofilpasien antrean.Dprofilpasien, err error) {
+func (ar *antrianRepository) DetailProfilPasienRepository(nik string) (dprofilpasien antrean.Dprofilpasien, err error) {
 
 	query1 := `SELECT *  FROM vicore_his.dprofilpasien WHERE nik= ?  LIMIT 1`
 
@@ -479,7 +479,7 @@ func (ar *antrianRepository) DetailProfilPasien(nik string) (dprofilpasien antre
 	return dprofilpasien, nil
 }
 
-func (ar *antrianRepository) GetDebiturByKd(strKode string) (res user.DebiturModel, err error) {
+func (ar *antrianRepository) GetDebiturByKdRepository(strKode string) (res user.DebiturModel, err error) {
 	query := "SELECT * FROM vicore_lib.kdebitur WHERE kode=? LIMIT 1"
 	result := ar.DB.Raw(query, strKode).Scan(&res)
 
