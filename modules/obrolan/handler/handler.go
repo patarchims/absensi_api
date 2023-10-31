@@ -55,7 +55,7 @@ func Upgrade(w http.ResponseWriter, r *http.Request) (*websocket.Conn, error) {
 }
 
 func (uh *ObrolanHandler) GetInbox(c *gin.Context) {
-	userID := c.MustGet("userID").(int)
+	userID := c.MustGet("userID").(string)
 	user, er := uh.UserRepository.GetUserByIDRepository(userID)
 
 	if er != nil {
@@ -100,7 +100,7 @@ func (uh *ObrolanHandler) DeleteInboxByUser(c *gin.Context) {
 		return
 	}
 
-	userID := c.MustGet("userID").(int)
+	userID := c.MustGet("userID").(string)
 	user, er := uh.UserRepository.GetUserByIDRepository(userID)
 	if er != nil {
 		response := helper.APIResponseFailure(er.Error(), http.StatusCreated)
@@ -145,7 +145,7 @@ func (uh *ObrolanHandler) ReadInboxByUser(c *gin.Context) {
 		return
 	}
 
-	userID := c.MustGet("userID").(int)
+	userID := c.MustGet("userID").(string)
 	user, er := uh.UserRepository.GetUserByIDRepository(userID)
 
 	if er != nil {
@@ -180,7 +180,7 @@ func (uh *ObrolanHandler) ReadInboxByUser(c *gin.Context) {
 // @Failure      	201  							{array}  		helper.FailureResponse
 // @Router			/inbox				[post]
 func (uh *ObrolanHandler) GetInboxWithReadBy(c *gin.Context) {
-	userID := c.MustGet("userID").(int)
+	userID := c.MustGet("userID").(string)
 	user, er := uh.UserRepository.GetUserByIDRepository(userID)
 
 	if er != nil {
@@ -302,7 +302,7 @@ func (uh *ObrolanHandler) SendMessage(c *gin.Context) {
 // @Router			/show-message					[post]
 func (uh *ObrolanHandler) ShowMessage(c *gin.Context) {
 
-	userID := c.MustGet("userID").(int)
+	userID := c.MustGet("userID").(string)
 	user, er := uh.UserRepository.GetUserByIDRepository(userID)
 
 	if er != nil {

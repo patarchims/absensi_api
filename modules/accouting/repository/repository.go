@@ -3,7 +3,6 @@ package repository
 import (
 	"absensi_api/modules/accouting"
 	"absensi_api/modules/accouting/entity"
-	"context"
 	"errors"
 	"fmt"
 
@@ -20,7 +19,7 @@ func NewAcctRepository(db *gorm.DB) entity.AcctRepository {
 	}
 }
 
-func (ar *acctRepository) GetAllCabang(ctx context.Context) (res []accouting.KodeCabModel, err error) {
+func (ar *acctRepository) GetAllCabangRepository() (res []accouting.KodeCabModel, err error) {
 
 	var acct []accouting.KodeCabModel
 	result := ar.DB.Find(&acct)

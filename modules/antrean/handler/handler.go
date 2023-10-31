@@ -43,7 +43,7 @@ func (ah *AntrianHandler) GetStatusAntreanNonBPJS(c *gin.Context) {
 		return
 	}
 
-	validasi := ah.AntrianUseCase.ValidasiDate(c, payload.TanggalPeriksa)
+	validasi := ah.AntrianUseCase.ValidasiDateUsecase(payload.TanggalPeriksa)
 	if !validasi {
 		response := helper.APIResponseFailure("Format Tanggal Tidak Sesuai, format yang benar adalah yyyy-mm-dd", http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -62,14 +62,14 @@ func (ah *AntrianHandler) GetStatusAntreanNonBPJS(c *gin.Context) {
 	}
 
 	// DETAIL KPELAYANAN
-	detailPoli, err := ah.AntrianRepository.CariPoli(c, payload.KodePoli)
+	detailPoli, err := ah.AntrianRepository.CariPoliRepository(payload.KodePoli)
 	if err != nil || detailPoli.KdBag == "" {
 		response := helper.APIResponseFailure("Poli tidak ditemukan", http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
 
-	m, err := ah.AntrianUseCase.GetStatusAntreanNonBPJS(c, payload, detailPoli)
+	m, err := ah.AntrianUseCase.GetStatusAntreanNonBPJSUsecase(payload, detailPoli)
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -105,7 +105,7 @@ func (ah *AntrianHandler) GetStatusAntrian(c *gin.Context) {
 		return
 	}
 
-	validasi := ah.AntrianUseCase.ValidasiDate(c, payload.TanggalPeriksa)
+	validasi := ah.AntrianUseCase.ValidasiDateUsecase(payload.TanggalPeriksa)
 	if !validasi {
 		response := helper.APIResponseFailure("Format Tanggal Tidak Sesuai, format yang benar adalah yyyy-mm-dd", http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -126,7 +126,7 @@ func (ah *AntrianHandler) GetStatusAntrian(c *gin.Context) {
 	}
 
 	// DETAIL KPELAYANAN
-	detailPoli, err := ah.AntrianRepository.CariPoli(c, payload.KodePoli)
+	detailPoli, err := ah.AntrianRepository.CariPoliRepository(payload.KodePoli)
 	if err != nil || detailPoli.KdBag == "" {
 		response := helper.APIResponseFailure("Poli tidak ditemukan", http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -134,7 +134,7 @@ func (ah *AntrianHandler) GetStatusAntrian(c *gin.Context) {
 		return
 	}
 
-	m, err := ah.AntrianUseCase.GetStatusAntrean(c, payload, detailPoli)
+	m, err := ah.AntrianUseCase.GetStatusAntreanUsecase(payload, detailPoli)
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -168,7 +168,7 @@ func (ah *AntrianHandler) GetSisaAntreanNonBPJS(c *gin.Context) {
 		return
 	}
 
-	datas, errs := ah.AntrianRepository.GetSisaAntreanNonBPJS(c, *payload)
+	datas, errs := ah.AntrianRepository.GetSisaAntreanNonBPJSRepository(*payload)
 
 	if errs != nil {
 		response := helper.APIResponseFailure(errs.Error(), http.StatusCreated)
@@ -203,7 +203,7 @@ func (ah *AntrianHandler) GetSisaAntrian(c *gin.Context) {
 		return
 	}
 
-	datas, errs := ah.AntrianRepository.GetSisaAntrean(c, *payload)
+	datas, errs := ah.AntrianRepository.GetSisaAntreanRepository(*payload)
 
 	if errs != nil {
 		response := helper.APIResponseFailure(errs.Error(), http.StatusCreated)
@@ -242,7 +242,7 @@ func (ah *AntrianHandler) BatalAntrean(c *gin.Context) {
 		return
 	}
 
-	isSuccessBatal, err := ah.AntrianUseCase.BatalAntrean(c, *payload)
+	isSuccessBatal, err := ah.AntrianUseCase.BatalAntreanUsecase(*payload)
 	if err != nil || !isSuccessBatal {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -279,7 +279,7 @@ func (ah *AntrianHandler) CheckIn(c *gin.Context) {
 		return
 	}
 
-	isSuccess := ah.AntrianRepository.CheckIn(c, payload.Kodebooking, payload.Waktu)
+	isSuccess := ah.AntrianRepository.CheckInRepository(payload.Kodebooking, payload.Waktu)
 	if !isSuccess {
 		message := fmt.Sprintf("Data %s gagal diupdate", payload.Kodebooking)
 		response := helper.APIResponseFailure(message, http.StatusCreated)
@@ -326,7 +326,7 @@ func (ah *AntrianHandler) RegisterPasienBaru(c *gin.Context) {
 	}
 
 	// REGISTRASI PASIEN BARU
-	result, err := ah.AntrianUseCase.RegisterPasienBaru(c, *payload)
+	result, err := ah.AntrianUseCase.RegisterPasienBaruUsecase(*payload)
 	if err != nil || result.Norm == "" {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -363,8 +363,9 @@ func (ah *AntrianHandler) GetJadwalOperasi(c *gin.Context) {
 	}
 
 	// CEK FROMAT TANGGAL
-	validasi := ah.AntrianUseCase.ValidasiDate(c, payload.Tanggalakhir)
-	validasi1 := ah.AntrianUseCase.ValidasiDate(c, payload.Tanggalawal)
+	validasi := ah.AntrianUseCase.ValidasiDateUsecase(payload.Tanggalakhir)
+	validasi1 := ah.AntrianUseCase.ValidasiDateUsecase(payload.Tanggalawal)
+
 	if !validasi || !validasi1 {
 		response := helper.APIResponseFailure("Format Tanggal (YYYY-MM-DD)", http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -385,7 +386,7 @@ func (ah *AntrianHandler) GetJadwalOperasi(c *gin.Context) {
 	}
 
 	m := map[string]any{}
-	jadwalOperasi, err := ah.AntrianRepository.GetJadwalOperasi(c, payload.Tanggalawal, payload.Tanggalakhir)
+	jadwalOperasi, err := ah.AntrianRepository.GetJadwalOperasiRepository(payload.Tanggalawal, payload.Tanggalakhir)
 	if err != nil || len(jadwalOperasi) == 0 {
 		message := fmt.Sprintf("Tidak ada jadwal operasi pada tanggal %s sampai %s", payload.Tanggalawal, payload.Tanggalakhir)
 		response := helper.APIResponseFailure(message, http.StatusCreated)
@@ -428,7 +429,7 @@ func (ah *AntrianHandler) GetKodeBookingOperasi(c *gin.Context) {
 	}
 
 	m := map[string]any{}
-	jadwalOperasi, err := ah.AntrianRepository.GetKodeBookingOperasiByNoPeserta(c, payload.Nopeserta)
+	jadwalOperasi, err := ah.AntrianRepository.GetKodeBookingOperasiByNoPesertaRepository(payload.Nopeserta)
 	if err != nil || len(jadwalOperasi) == 0 {
 		message := fmt.Sprintf("nopeserta %s belum/tidak mempunyai kodebooking!", payload.Nopeserta)
 		response := helper.APIResponseFailure(message, http.StatusCreated)
@@ -466,7 +467,7 @@ func (ah *AntrianHandler) CheckStatusAntreanByKodeBooking(c *gin.Context) {
 		return
 	}
 
-	result, err := ah.AntrianRepository.CheckAntreanNonBPJS(c, *payload)
+	result, err := ah.AntrianRepository.CheckAntreanNonBPJSRepository(*payload)
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -508,7 +509,7 @@ func (ah *AntrianHandler) AmbilAntrean(c *gin.Context) {
 		return
 	}
 
-	detaiProfilPasien, err := ah.AntrianRepository.DetailProfilPasien(c, payload.Nik)
+	detaiProfilPasien, err := ah.AntrianRepository.DetailProfilPasienRepository(payload.Nik)
 	if err != nil || detaiProfilPasien.Id == "" {
 		message := fmt.Sprintf("NIK %s, belum terdaftar rekam medis, silahkan daftar terlebih dahulu", payload.Nik)
 		response := helper.APIResponseFailure(message, http.StatusAccepted)
@@ -517,7 +518,7 @@ func (ah *AntrianHandler) AmbilAntrean(c *gin.Context) {
 		return
 	}
 
-	detailPoli, err := ah.AntrianRepository.CariPoli(c, payload.Kodepoli)
+	detailPoli, err := ah.AntrianRepository.CariPoliRepository(payload.Kodepoli)
 	if err != nil || detailPoli.KdBag == "" {
 		message := fmt.Sprintf("%s kode poli tersebut tidak ditemukan", payload.Kodepoli)
 		response := helper.APIResponseFailure(message, http.StatusCreated)
@@ -526,7 +527,7 @@ func (ah *AntrianHandler) AmbilAntrean(c *gin.Context) {
 		return
 	}
 
-	result, err := ah.AntrianUseCase.AmbilAntrean(c, *payload, detailPoli, detaiProfilPasien)
+	result, err := ah.AntrianUseCase.AmbilAntreanUsecase(*payload, detailPoli, detaiProfilPasien)
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -560,7 +561,7 @@ func (ah *AntrianHandler) AmbilAntreanNonBPJS(c *gin.Context) {
 		return
 	}
 
-	detaiProfilPasien, err := ah.AntrianRepository.DetailProfilPasien(c, payload.Nik)
+	detaiProfilPasien, err := ah.AntrianRepository.DetailProfilPasienRepository(payload.Nik)
 	if err != nil || detaiProfilPasien.Id == "" {
 		message := fmt.Sprintf("NIK %s, belum terdaftar rekam medis, silahkan daftar terlebih dahulu", payload.Nik)
 		response := helper.APIResponseFailure(message, http.StatusAccepted)
@@ -569,7 +570,7 @@ func (ah *AntrianHandler) AmbilAntreanNonBPJS(c *gin.Context) {
 		return
 	}
 
-	detailPoli, err := ah.AntrianRepository.CariPoli(c, payload.Kodepoli)
+	detailPoli, err := ah.AntrianRepository.CariPoliRepository(payload.Kodepoli)
 	if err != nil || detailPoli.KdBag == "" {
 		message := fmt.Sprintf("%s kode poli tersebut tidak ditemukan", payload.Kodepoli)
 		response := helper.APIResponseFailure(message, http.StatusCreated)
@@ -578,7 +579,7 @@ func (ah *AntrianHandler) AmbilAntreanNonBPJS(c *gin.Context) {
 		return
 	}
 
-	result, err := ah.AntrianUseCase.AmbilAntreanNONBPJS(c, *payload, detailPoli, detaiProfilPasien)
+	result, err := ah.AntrianUseCase.AmbilAntreanNONBPJSUsecase(*payload, detailPoli, detaiProfilPasien)
 
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
@@ -617,7 +618,7 @@ func (ah *AntrianHandler) JadwalDokter(c *gin.Context) {
 		return
 	}
 
-	result, err := ah.AntrianUseCase.GetJadwalDokter(c, *payload)
+	result, err := ah.AntrianUseCase.GetJadwalDokterUsecase(*payload)
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)

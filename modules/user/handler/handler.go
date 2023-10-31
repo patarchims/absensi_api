@@ -32,7 +32,7 @@ type UserHandler struct {
 // @Failure      	201  			{array}  	helper.FailureResponse
 // @Router			/debitur		[get]
 func (uh *UserHandler) Debitur(c *gin.Context) {
-	debitur, err := uh.UserRepository.GetDebitur(c)
+	debitur, err := uh.UserRepository.GetDebiturRepository()
 
 	if err != nil {
 		uh.Logging.Error("Data tidak ditemukan")
@@ -51,7 +51,6 @@ func (uh *UserHandler) Debitur(c *gin.Context) {
 	response := helper.APIResponse("Ok", http.StatusOK, debitur)
 	uh.Logging.Info("OK")
 	c.JSON(http.StatusOK, response)
-
 }
 
 // @Summary			Create New Password By NIK
@@ -99,7 +98,6 @@ func (uh *UserHandler) CreateNewPasswordByNIK(c *gin.Context) {
 	response := helper.APIResponseFailure(message, http.StatusOK)
 	uh.Logging.Info(message)
 	c.JSON(http.StatusOK, response)
-
 }
 
 // @Summary			Change Password
@@ -122,7 +120,7 @@ func (uh *UserHandler) ChangePassword(c *gin.Context) {
 		return
 	}
 
-	userID := c.MustGet("userID").(int)
+	userID := c.MustGet("userID").(string)
 
 	// CHECK APAKAH PASSWORD SEBELUMNYA SAMA DENGAN PASSWORD REQUEST
 	errq := uh.UserUseCase.ChangePasswordUsecase(userID, payload.NewPassword, payload.OldPassword)
@@ -161,8 +159,10 @@ func (uh *UserHandler) HistoryAbsen(c *gin.Context) {
 		c.JSON(http.StatusCreated, response)
 		return
 	}
-	userID := c.MustGet("userID").(int)
-	riwayat, err := uh.UserRepository.RiwayatAbsen(c, userID, *payload)
+
+	userID := c.MustGet("userID").(string)
+
+	riwayat, err := uh.UserRepository.RiwayatAbsenRepository(userID, *payload)
 
 	if err != nil {
 		uh.Logging.Error(err.Error())
@@ -181,7 +181,6 @@ func (uh *UserHandler) HistoryAbsen(c *gin.Context) {
 		response := helper.APIResponse("Ok", http.StatusOK, riwayat)
 		c.JSON(http.StatusOK, response)
 	}
-
 }
 
 func (uh *UserHandler) CheckToken(c *gin.Context) {
@@ -195,14 +194,14 @@ func (uh *UserHandler) CheckToken(c *gin.Context) {
 		return
 	}
 
-	userID := c.MustGet("userID").(int)
+	userID := c.MustGet("userID").(string)
 	// CHECK SHIFT USER HARI INI
-	shiftUser, _ := uh.UserRepository.GetShift(c, userID)
+	shiftUser, _ := uh.UserRepository.GetShiftRepository(userID)
 
 	m := map[string]any{}
 
-	user, exist := uh.UserRepository.GetByID(c, userID)
-	instansi, _ := uh.UserRepository.IntansiUser(c)
+	user, exist := uh.UserRepository.GetByIDRepository(userID)
+	instansi, _ := uh.UserRepository.IntansiUserRepository()
 
 	if exist != nil {
 		uh.Logging.Info(constant.UserExpired)
@@ -257,7 +256,7 @@ func (uh *UserHandler) Session(c *gin.Context) {
 		return
 	}
 
-	userID := c.MustGet("userID").(int)
+	userID := c.MustGet("userID").(string)
 
 	// GET STATU USER
 	user, exist := uh.UserRepository.GetUserByIDRepository(userID)
@@ -273,14 +272,14 @@ func (uh *UserHandler) Session(c *gin.Context) {
 
 	if user.Status == "Karyawan" {
 		// AMBIL DATA DARI TABLE KEMPLOYE
-		karyawan, _ := uh.UserRepository.CariKaryawanByNIK(c, user.Nik)
+		karyawan, _ := uh.UserRepository.CariKaryawanByNIKRepository(user.Nik)
 
 		// Generate TOKEN
 		// CHECK SHIFT USER HARI INI
-		shiftUser, _ := uh.UserRepository.GetShiftByNIK(c, user.Nik)
+		shiftUser, _ := uh.UserRepository.GetShiftByNIKRepository(user.Nik)
 
 		token, _ := rest.GenerateTokenUser(user)
-		instansi, _ := uh.UserRepository.IntansiUser(c)
+		instansi, _ := uh.UserRepository.IntansiUserRepository()
 		karyawan.Token = token["token"]
 		karyawan.Shift = shiftUser.Sift
 
@@ -290,7 +289,7 @@ func (uh *UserHandler) Session(c *gin.Context) {
 		}
 
 		// Add Abasensi
-		alamat, _ := uh.UserRepository.GetAlamat(c, user.Alamat)
+		alamat, _ := uh.UserRepository.GetAlamatRepository(user.Alamat)
 
 		m["status"] = "Karyawan"
 		m["users"] = karyawan
@@ -300,9 +299,9 @@ func (uh *UserHandler) Session(c *gin.Context) {
 	}
 
 	if user.Status == "Pasien" {
-		pasien, _ := uh.UserRepository.CariPasienByNIK(c, user.Nik)
+		pasien, _ := uh.UserRepository.CariPasienByNIKRepository(user.Nik)
 		token, _ := rest.GenerateTokenUser(user)
-		instansi, _ := uh.UserRepository.IntansiUser(c)
+		instansi, _ := uh.UserRepository.IntansiUserRepository()
 		pasien.Token = token["token"]
 		pasien.RefreshToken = token["refresh_token"]
 
@@ -311,7 +310,7 @@ func (uh *UserHandler) Session(c *gin.Context) {
 		}
 
 		// Tambahkan data alamat
-		alamat, _ := uh.UserRepository.GetAlamat(c, user.Alamat)
+		alamat, _ := uh.UserRepository.GetAlamatRepository(user.Alamat)
 
 		m["absensi"] = ""
 		m["users"] = pasien
@@ -329,7 +328,7 @@ func (uh *UserHandler) Session(c *gin.Context) {
 
 // LAST ABSENSI
 func (uh *UserHandler) LastAbsensi(c *gin.Context) {
-	userID := c.MustGet("userID").(int)
+	userID := c.MustGet("userID").(string)
 	riwayat, err := uh.UserRepository.RiwayatAbsenWithLimitRepository(userID)
 
 	if err != nil {
@@ -363,7 +362,7 @@ func (uh *UserHandler) VerifikasiOTP(c *gin.Context) {
 		return
 	}
 
-	verifikasiOTP, err := uh.UserRepository.OTPVerifikasi(c, *payload)
+	verifikasiOTP, err := uh.UserRepository.OTPVerifikasiRepository(*payload)
 	if err != nil || len(verifikasiOTP.Nik) == 0 {
 		uh.Logging.Error(constant.VerifikasiOtpGagal)
 		response := helper.APIResponseFailure(constant.VerifikasiOtpGagal.Error(), http.StatusCreated)
@@ -437,7 +436,7 @@ func (uh *UserHandler) CreateAccount(c *gin.Context) {
 		fmt.Println(update)
 
 		// CREATE AKUN USER
-		users, err := uh.UserRepository.RegistrasiUser(c, *payload)
+		users, err := uh.UserRepository.RegistrasiUserRepository(*payload)
 		if err != nil {
 			uh.Logging.Error(constant.RegistrasiGagal)
 			response := helper.APIResponseFailure(constant.RegistrasiGagal.Error(), http.StatusCreated)
@@ -453,7 +452,7 @@ func (uh *UserHandler) CreateAccount(c *gin.Context) {
 
 	//  CHECK APAKAH STATUS SEBAGAI PASIEN, LAKUKAN UPDATE PADA TABLE PASIEN
 	if payload.UserStatus == "Pasien" {
-		_, err := uh.UserRepository.UpdateAkunPasien(c, *payload)
+		_, err := uh.UserRepository.UpdateAkunPasienRepository(*payload)
 		if err != nil {
 			uh.Logging.Error(constant.RegistrasiGagal)
 			response := helper.APIResponseFailure(constant.RegistrasiGagal.Error(), http.StatusCreated)
@@ -462,7 +461,7 @@ func (uh *UserHandler) CreateAccount(c *gin.Context) {
 		}
 
 		// CREATE AKUN USER
-		users, err := uh.UserRepository.RegistrasiUser(c, *payload)
+		users, err := uh.UserRepository.RegistrasiUserRepository(*payload)
 		if err != nil {
 			uh.Logging.Error(constant.RegistrasiGagal)
 			response := helper.APIResponseFailure(constant.RegistrasiGagal.Error(), http.StatusCreated)
@@ -507,7 +506,6 @@ func (uh *UserHandler) SaveAreaAbsensi(c *gin.Context) {
 	response := helper.APIResponse("User berhasil\ndiregistrasi", http.StatusOK, userModel)
 	uh.Logging.Info("User berhasil\ndiregistrasi")
 	c.JSON(http.StatusOK, response)
-
 }
 
 func (uh *UserHandler) CreateAccountUser(c *gin.Context) {
@@ -541,7 +539,6 @@ func (uh *UserHandler) CreateAccountUser(c *gin.Context) {
 	response := helper.APIResponse("User berhasil\ndiregistrasi", http.StatusOK, mapperSendOTP)
 	uh.Logging.Info("User berhasil\ndiregistrasi")
 	c.JSON(http.StatusOK, response)
-
 }
 
 func (uh *UserHandler) VerifyKodeOtp(c *gin.Context) {
@@ -680,8 +677,8 @@ func (uh *UserHandler) SendOTP(c *gin.Context) {
 	}
 
 	// CEK APAKAH NIK TERDAFTAR DI TABLE EMPLOYE, JIKA ADA, STATUS SEBAGAI KARYAWAN
-	cekKaryawan, _ := uh.UserRepository.SearchEmploye(c, payload.Nik)
-	cekPasien, _ := uh.UserRepository.SearchPasien(c, payload.Nik)
+	cekKaryawan, _ := uh.UserRepository.SearchEmployeRepository(payload.Nik)
+	cekPasien, _ := uh.UserRepository.SearchPasienRepository(payload.Nik)
 
 	// JIKA TIDAK ADA DI EMPLOYE DAN DI DPROFILE PASIEN,
 	// TAMPILKAN PESAN "Silahkan Datang Kerumah Sakit Untuk Membuat Nomor Rekam Medik"
@@ -702,7 +699,7 @@ func (uh *UserHandler) SendOTP(c *gin.Context) {
 
 		if len(payload.Email) > 0 {
 			if cekKaryawan.Email == payload.Email {
-				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Karyawan")
+				sendOTP, err := uh.UserRepository.CreateOPTRepository(*payload, "Karyawan")
 				if err != nil {
 					uh.Logging.Error(err.Error())
 					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
@@ -726,7 +723,7 @@ func (uh *UserHandler) SendOTP(c *gin.Context) {
 					return
 				}
 
-				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Karyawan")
+				sendOTP, err := uh.UserRepository.CreateOPTRepository(*payload, "Karyawan")
 				if err != nil {
 					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 					c.JSON(http.StatusCreated, response)
@@ -747,7 +744,7 @@ func (uh *UserHandler) SendOTP(c *gin.Context) {
 			newHP := "0" + reqHP
 
 			if newHP == cekKaryawan.Hp {
-				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Karyawan")
+				sendOTP, err := uh.UserRepository.CreateOPTRepository(*payload, "Karyawan")
 				if err != nil {
 					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 					c.JSON(http.StatusCreated, response)
@@ -769,7 +766,7 @@ func (uh *UserHandler) SendOTP(c *gin.Context) {
 					return
 				}
 
-				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Karyawan")
+				sendOTP, err := uh.UserRepository.CreateOPTRepository(*payload, "Karyawan")
 				if err != nil {
 					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 					c.JSON(http.StatusCreated, response)
@@ -795,7 +792,7 @@ func (uh *UserHandler) SendOTP(c *gin.Context) {
 		// CEK APAKAH EMAIL BERISI
 		if len(payload.Email) > 0 {
 			if cekKaryawan.Email == payload.Email {
-				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Karyawan")
+				sendOTP, err := uh.UserRepository.CreateOPTRepository(*payload, "Karyawan")
 				if err != nil {
 					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 					c.JSON(http.StatusCreated, response)
@@ -816,7 +813,7 @@ func (uh *UserHandler) SendOTP(c *gin.Context) {
 					return
 				}
 
-				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Karyawan")
+				sendOTP, err := uh.UserRepository.CreateOPTRepository(*payload, "Karyawan")
 				if err != nil {
 					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 					c.JSON(http.StatusCreated, response)
@@ -838,7 +835,7 @@ func (uh *UserHandler) SendOTP(c *gin.Context) {
 			newHP := "0" + reqHP
 
 			if newHP == cekKaryawan.Hp {
-				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Karyawan")
+				sendOTP, err := uh.UserRepository.CreateOPTRepository(*payload, "Karyawan")
 				if err != nil {
 					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 					c.JSON(http.StatusCreated, response)
@@ -861,7 +858,7 @@ func (uh *UserHandler) SendOTP(c *gin.Context) {
 					return
 				}
 
-				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Karyawan")
+				sendOTP, err := uh.UserRepository.CreateOPTRepository(*payload, "Karyawan")
 				if err != nil {
 					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 					c.JSON(http.StatusCreated, response)
@@ -886,7 +883,7 @@ func (uh *UserHandler) SendOTP(c *gin.Context) {
 		// KIRIMKAN STATUS SEBAGAI PASIEN
 		if len(payload.Email) > 0 {
 			if cekKaryawan.Email == payload.Email {
-				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Pasien")
+				sendOTP, err := uh.UserRepository.CreateOPTRepository(*payload, "Pasien")
 				if err != nil {
 					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 					c.JSON(http.StatusCreated, response)
@@ -907,7 +904,7 @@ func (uh *UserHandler) SendOTP(c *gin.Context) {
 					return
 				}
 
-				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Pasien")
+				sendOTP, err := uh.UserRepository.CreateOPTRepository(*payload, "Pasien")
 				if err != nil {
 					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 					c.JSON(http.StatusCreated, response)
@@ -930,7 +927,7 @@ func (uh *UserHandler) SendOTP(c *gin.Context) {
 			newHP := "0" + reqHP
 
 			if newHP == cekPasien.Hp {
-				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Karyawan")
+				sendOTP, err := uh.UserRepository.CreateOPTRepository(*payload, "Karyawan")
 				if err != nil {
 					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 					c.JSON(http.StatusCreated, response)
@@ -951,7 +948,7 @@ func (uh *UserHandler) SendOTP(c *gin.Context) {
 					return
 				}
 
-				sendOTP, err := uh.UserRepository.CreateOPT(c, *payload, "Pasien")
+				sendOTP, err := uh.UserRepository.CreateOPTRepository(*payload, "Pasien")
 				if err != nil {
 					uh.Logging.Info(err.Error())
 					response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
@@ -1008,9 +1005,9 @@ func (uh *UserHandler) Register(c *gin.Context) {
 	}
 
 	// CEK APAKAH NIK TERDAFTAR DI TABLE EMPLOYE, JIKA ADA, STATUS SEBAGAI KARYAWAN
-	cekKaryawan, _ := uh.UserRepository.SearchEmploye(c, payload.Nik)
+	cekKaryawan, _ := uh.UserRepository.SearchEmployeRepository(payload.Nik)
 	// CEK APAKAH NIK TERDAFTAR DI TABLE EMPLOYE, JIKA ADA, STATUS SEBAGAI PASIEN
-	cekPasien, _ := uh.UserRepository.SearchPasien(c, payload.Nik)
+	cekPasien, _ := uh.UserRepository.SearchPasienRepository(payload.Nik)
 
 	// JIKA TIDAK ADA DI EMPLOYE DAN DI DPROFILE PASIEN,
 	// TAMPILKAN PESAN "Silahkan Datang Kerumah Sakit Untuk Membuat Nomor Rekam Medik"
@@ -1026,7 +1023,7 @@ func (uh *UserHandler) Register(c *gin.Context) {
 		// SIMPAN USER SEBAGAI STATUS KARYAWAN
 		// REGISTER USER SEBAGAI KARYAWAN,
 		// KIRIMKAN OTP
-		topRes, _ := uh.UserRepository.CreateOPT(c, *payload, "Karyawan")
+		topRes, _ := uh.UserRepository.CreateOPTRepository(*payload, "Karyawan")
 		message := fmt.Sprintf("Kode OPT berhasil dikirimkan %s", "")
 		response := helper.APIResponse(message, http.StatusOK, topRes)
 		c.JSON(http.StatusOK, response)
@@ -1035,7 +1032,7 @@ func (uh *UserHandler) Register(c *gin.Context) {
 
 	if len(cekKaryawan.Ktp) > 0 {
 		// SIMPAN USER SEBAGAI STATUS KARYAWAN
-		karyawan, _ := uh.UserRepository.RegisterKaryawan(c, *payload)
+		karyawan, _ := uh.UserRepository.RegisterKaryawanRepository(*payload)
 		response := helper.APIResponse("Registrasi berhasil", http.StatusOK, karyawan)
 		c.JSON(http.StatusOK, response)
 		return
@@ -1044,7 +1041,7 @@ func (uh *UserHandler) Register(c *gin.Context) {
 	// CEK APAKAH NIK TERDAFTAR DI DPROFILE PASIEN, JIKA ADA, STATUS SEBAGAI PASIEN
 	if len(cekPasien.Nik) > 0 {
 		// SIMPAN USER SEBAGAI STATUS PASIEN
-		pasien, _ := uh.UserRepository.RegisterPasien(c, *payload, cekPasien.Id)
+		pasien, _ := uh.UserRepository.RegisterPasienRepository(*payload, cekPasien.Id)
 		response := helper.APIResponse("Registrasi berhasil", http.StatusOK, pasien)
 		c.JSON(http.StatusOK, response)
 		return
@@ -1075,10 +1072,10 @@ func (uh *UserHandler) ChangeAlamatUser(c *gin.Context) {
 		return
 	}
 
-	userID := c.MustGet("userID").(int)
+	userID := c.MustGet("userID").(string)
 
 	// UPDATE ALAMAT YANG ADA DI TABLE USER
-	data, errs := uh.UserRepository.UpdateAlamatSelectedUser(c, payload.ID, userID)
+	data, errs := uh.UserRepository.UpdateAlamatSelectedUserRepository(payload.ID, userID)
 
 	if errs != nil {
 		msg := "Data gagal diubah"
@@ -1115,11 +1112,11 @@ func (uh *UserHandler) DeleteAlamat(c *gin.Context) {
 	}
 
 	// GET DATA USER DARI TABLE USERS
-	userID := c.MustGet("userID").(int)
+	userID := c.MustGet("userID").(string)
 	userDetail, _ := uh.UserRepository.GetUserByIDRepository(userID)
 
 	// Simpan alamat User
-	errs := uh.UserRepository.DeleteAlamatUser(c, *payload)
+	errs := uh.UserRepository.DeleteAlamatUserRepository(*payload)
 	if errs != nil {
 		msg := "Data gagal disimpan"
 		uh.Logging.Error(msg)
@@ -1129,7 +1126,7 @@ func (uh *UserHandler) DeleteAlamat(c *gin.Context) {
 	}
 
 	// GET ALAMAT USERS
-	detail, _ := uh.UserRepository.AlamatUser(c, userDetail.Nik)
+	detail, _ := uh.UserRepository.AlamatUserRepository(userDetail.Nik)
 	if len(detail) == 0 {
 		msg := "Data kosong"
 		uh.Logging.Info(msg)
@@ -1166,13 +1163,13 @@ func (uh *UserHandler) SimpanAlamat(c *gin.Context) {
 		return
 	}
 
-	userID := c.MustGet("userID").(int)
+	userID := c.MustGet("userID").(string)
 
 	// GET DATA USER DARI TABLE USERS
 	userDetail, _ := uh.UserRepository.GetUserByIDRepository(userID)
 
 	// Simpan alamat User
-	errs := uh.UserRepository.SaveAlamatUser(c, *payload, userDetail.Nik)
+	errs := uh.UserRepository.SaveAlamatUserRepository(*payload, userDetail.Nik)
 	if errs != nil {
 		msg := "Data gagal disimpan"
 		uh.Logging.Info(msg)
@@ -1182,7 +1179,7 @@ func (uh *UserHandler) SimpanAlamat(c *gin.Context) {
 	}
 
 	// GET USERS
-	detail, _ := uh.UserRepository.AlamatUser(c, userDetail.Nik)
+	detail, _ := uh.UserRepository.AlamatUserRepository(userDetail.Nik)
 
 	if len(detail) == 0 {
 		msg := "Data kosong"
@@ -1209,13 +1206,13 @@ func (uh *UserHandler) SimpanAlamat(c *gin.Context) {
 // @Failure      	201  				{array}  	helper.FailureResponse
 // @Router			/alamat		[get]
 func (uh *UserHandler) Alamat(c *gin.Context) {
-	userID := c.MustGet("userID").(int)
+	userID := c.MustGet("userID").(string)
 
 	// GET DATA USER DARI TABLE USERS
 	userDetail, _ := uh.UserRepository.GetUserByIDRepository(userID)
 
 	// GET USERS
-	detail, _ := uh.UserRepository.AlamatUser(c, userDetail.Nik)
+	detail, _ := uh.UserRepository.AlamatUserRepository(userDetail.Nik)
 
 	if len(detail) == 0 {
 		msg := "Data kosong"
@@ -1245,7 +1242,6 @@ func (uh *UserHandler) Alamat(c *gin.Context) {
 // @Failure      	201  		{array}  	helper.FailureResponse
 // @Router			/update-profile	[post]
 func (uh *UserHandler) UpdateUser(c *gin.Context) {
-
 	payload := new(dto.RequestUpdateProfil)
 	err := c.ShouldBindJSON(&payload)
 
@@ -1256,7 +1252,7 @@ func (uh *UserHandler) UpdateUser(c *gin.Context) {
 		return
 	}
 
-	userID := c.MustGet("userID").(int)
+	userID := c.MustGet("userID").(string)
 
 	// GET DATA USER DARI TABLE USERS
 	chekUser, _ := uh.UserRepository.GetUserByIDRepository(userID)
@@ -1264,7 +1260,7 @@ func (uh *UserHandler) UpdateUser(c *gin.Context) {
 
 	if chekUser.Status == "Karyawan" {
 		// LAKUKAN UPDATE PADA TABLE KEMPLOYE
-		value, err := uh.UserRepository.UpdateKaryawanByNik(c, chekUser.Nik, *payload)
+		value, err := uh.UserRepository.UpdateKaryawanByNikRepository(chekUser.Nik, *payload)
 		if err != nil || value.Ktp == "" {
 			uh.Logging.Error(err.Error())
 			response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
@@ -1281,7 +1277,7 @@ func (uh *UserHandler) UpdateUser(c *gin.Context) {
 
 	if chekUser.Status == "Pasien" {
 
-		value, err := uh.UserRepository.UpdatePasienByNik(c, chekUser.Nik, *payload)
+		value, err := uh.UserRepository.UpdatePasienByNikRepository(chekUser.Nik, *payload)
 
 		if err != nil || value.Nik == "" {
 			uh.Logging.Error(err.Error())
@@ -1297,7 +1293,6 @@ func (uh *UserHandler) UpdateUser(c *gin.Context) {
 		return
 
 	}
-
 }
 
 func (uh *UserHandler) AbsensiKeluar(c *gin.Context) {
@@ -1347,10 +1342,10 @@ func (uh *UserHandler) AbsenKeluar(c *gin.Context) {
 		return
 	}
 
-	userID := c.MustGet("userID").(int)
+	userID := c.MustGet("userID").(string)
 
 	// CEK APAKAH ADA ABSENSI MASUK
-	check, err := uh.UserRepository.CheckAbsenKeluar(c, userID, *payload)
+	check, err := uh.UserRepository.CheckAbsenKeluarRepository(userID, *payload)
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -1375,9 +1370,10 @@ func (uh *UserHandler) AbsenKeluar(c *gin.Context) {
 
 	// VALIDASI USER MELAKUKAN ABSEN PADA JAM PULANG
 	// AMBIL DATA USER
-	detailUser, _ := uh.UserRepository.GetByID(c, userID)
-	detailInstansi, _ := uh.UserRepository.IntansiUser(c)
+	detailUser, _ := uh.UserRepository.GetByIDRepository(userID)
+	detailInstansi, _ := uh.UserRepository.IntansiUserRepository()
 	pulang, err := uh.UserUseCase.ValidasiJamPulangUsecase(*payload, detailUser, detailInstansi)
+
 	if err != nil || pulang == "" {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -1391,14 +1387,15 @@ func (uh *UserHandler) AbsenKeluar(c *gin.Context) {
 		return
 	}
 
-	absenKeluar, errs := uh.UserRepository.InsertAbsenKeluar(c, userID, *payload)
+	absenKeluar, errs := uh.UserRepository.InsertAbsenKeluarRespository(userID, *payload)
+
 	if errs != nil || absenKeluar.JamKeluar == "" {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
 
-	absen, _ := uh.UserRepository.TakeAbsensi(c, userID, payload.Tanggal)
+	absen, _ := uh.UserRepository.TakeAbsensiRepository(userID, payload.Tanggal)
 
 	response := helper.APIResponse("Absen keluar berhasil", http.StatusOK, absen)
 	c.JSON(http.StatusOK, response)
@@ -1431,7 +1428,7 @@ func (uh *UserHandler) DetailProfilePasien(c *gin.Context) {
 		return
 	}
 
-	pasien, err := uh.UserRepository.CariPasienByNIK(c, payload.Nik)
+	pasien, err := uh.UserRepository.CariPasienByNIKRepository(payload.Nik)
 	if err != nil || pasien.Id == "" {
 		message := fmt.Sprintf("Pasien dengan nik %s tidak ditemukan", payload.Nik)
 		response := helper.APIResponseFailure(message, http.StatusCreated)
@@ -1502,9 +1499,9 @@ func (uh *UserHandler) AbsenMasuk(c *gin.Context) {
 		return
 	}
 
-	userID := c.MustGet("userID").(int)
+	userID := c.MustGet("userID").(string)
 
-	check, err := uh.UserRepository.GetAbsenByDate(c, payload.Tanggal)
+	check, err := uh.UserRepository.GetAbsenByDateRepository(payload.Tanggal)
 
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
@@ -1526,7 +1523,7 @@ func (uh *UserHandler) AbsenMasuk(c *gin.Context) {
 		return
 	}
 
-	value, err := uh.UserRepository.InsertAbsenMasuk(c, userID, *payload)
+	value, err := uh.UserRepository.InsertAbsenMasukRepository(userID, *payload)
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -1577,7 +1574,7 @@ func (uh *UserHandler) LupaPassword(c *gin.Context) {
 
 	// PASTIKAN EMAIL SESUAI DENGAN DENGAN PEMILIK AKUN
 	if detailUser.Status == "Pasien" {
-		detailPasien, _ := uh.UserRepository.CariPasienByNIK(c, payload.Nik)
+		detailPasien, _ := uh.UserRepository.CariPasienByNIKRepository(payload.Nik)
 
 		if detailPasien.Email != payload.Email {
 			response := helper.APIResponseFailure("Data anda tidak sesuai dengan email tersebut", http.StatusCreated)
@@ -1599,7 +1596,7 @@ func (uh *UserHandler) LupaPassword(c *gin.Context) {
 	}
 
 	if detailUser.Status == "Karyawan" {
-		detailKaryawan, _ := uh.UserRepository.CariKaryawanByNIK(c, payload.Nik)
+		detailKaryawan, _ := uh.UserRepository.CariKaryawanByNIKRepository(payload.Nik)
 		if detailKaryawan.Email != payload.Email {
 			response := helper.APIResponseFailure("Data anda tidak sesuai dengan email tersebut", http.StatusCreated)
 			c.JSON(http.StatusCreated, response)
@@ -1701,7 +1698,7 @@ func (uh *UserHandler) SignInByNikWithDevices(c *gin.Context) {
 	// SIMPAN DATA DEVICES, JIKA ID DEVICE, NAMA DEVICES, TOKEN DEVICE DI ISI
 	if len(payload.IDDevice) > 0 || len(payload.NamaDevice) > 0 || len(payload.TokenDevice) > 0 {
 		// SIMPAN DATA DEVICES
-		dev, err := uh.UserRepository.SaveDeviceUser(c, *payload, chekUser.IdUser)
+		dev, err := uh.UserRepository.SaveDeviceUserRepository(*payload, string(chekUser.IdUser))
 		if err != nil {
 			fmt.Println(err.Error())
 		}
@@ -1711,14 +1708,14 @@ func (uh *UserHandler) SignInByNikWithDevices(c *gin.Context) {
 	m := map[string]any{}
 	if chekUser.Status == "Karyawan" {
 		// AMBIL DATA DARI TABLE KEMPLOYE
-		karyawan, _ := uh.UserRepository.CariKaryawanByNIK(c, chekUser.Nik)
+		karyawan, _ := uh.UserRepository.CariKaryawanByNIKRepository(chekUser.Nik)
 
 		// Generate TOKEN
 		// CHECK SHIFT USER HARI INI
-		shiftUser, _ := uh.UserRepository.GetShiftByNIK(c, payload.Nik)
+		shiftUser, _ := uh.UserRepository.GetShiftByNIKRepository(payload.Nik)
 
 		token, _ := rest.GenerateTokenUser(chekUser)
-		instansi, _ := uh.UserRepository.IntansiUser(c)
+		instansi, _ := uh.UserRepository.IntansiUserRepository()
 		karyawan.Token = token["token"]
 		karyawan.Shift = shiftUser.Sift
 		karyawan.RefreshToken = token["refresh_token"]
@@ -1728,7 +1725,7 @@ func (uh *UserHandler) SignInByNikWithDevices(c *gin.Context) {
 		}
 
 		// Tambahkan data alamat
-		alamat, _ := uh.UserRepository.GetAlamat(c, chekUser.Alamat)
+		alamat, _ := uh.UserRepository.GetAlamatRepository(chekUser.Alamat)
 
 		m["status"] = "Karyawan"
 		m["users"] = karyawan
@@ -1738,10 +1735,10 @@ func (uh *UserHandler) SignInByNikWithDevices(c *gin.Context) {
 	}
 
 	if chekUser.Status == "Pasien" {
-		pasien, _ := uh.UserRepository.CariPasienByNIK(c, chekUser.Nik)
+		pasien, _ := uh.UserRepository.CariPasienByNIKRepository(chekUser.Nik)
 
 		token, _ := rest.GenerateTokenUser(chekUser)
-		instansi, _ := uh.UserRepository.IntansiUser(c)
+		instansi, _ := uh.UserRepository.IntansiUserRepository()
 		pasien.Token = token["token"]
 		pasien.RefreshToken = token["refresh_token"]
 		if pasien.LinkFoto == "" {
@@ -1749,7 +1746,7 @@ func (uh *UserHandler) SignInByNikWithDevices(c *gin.Context) {
 		}
 
 		// Tambahkan data alamat
-		alamat, _ := uh.UserRepository.GetAlamat(c, chekUser.Alamat)
+		alamat, _ := uh.UserRepository.GetAlamatRepository(chekUser.Alamat)
 
 		m["users"] = pasien
 		m["instansi"] = instansi
@@ -1816,14 +1813,14 @@ func (uh *UserHandler) SignInByNik(c *gin.Context) {
 
 	if chekUser.Status == "Karyawan" {
 		// AMBIL DATA DARI TABLE KEMPLOYE
-		karyawan, _ := uh.UserRepository.CariKaryawanByNIK(c, chekUser.Nik)
+		karyawan, _ := uh.UserRepository.CariKaryawanByNIKRepository(chekUser.Nik)
 
 		// Generate TOKEN
 		// CHECK SHIFT USER HARI INI
-		shiftUser, _ := uh.UserRepository.GetShiftByNIK(c, payload.Nik)
+		shiftUser, _ := uh.UserRepository.GetShiftByNIKRepository(payload.Nik)
 
 		token, _ := rest.GenerateTokenUser(chekUser)
-		instansi, _ := uh.UserRepository.IntansiUser(c)
+		instansi, _ := uh.UserRepository.IntansiUserRepository()
 		karyawan.Token = token["token"]
 		karyawan.Shift = shiftUser.Sift
 		karyawan.RefreshToken = token["refresh_token"]
@@ -1832,7 +1829,7 @@ func (uh *UserHandler) SignInByNik(c *gin.Context) {
 		}
 
 		// Tambahkan data alamat
-		alamat, _ := uh.UserRepository.GetAlamat(c, chekUser.Alamat)
+		alamat, _ := uh.UserRepository.GetAlamatRepository(chekUser.Alamat)
 
 		m["status"] = "Karyawan"
 		m["users"] = karyawan
@@ -1842,9 +1839,9 @@ func (uh *UserHandler) SignInByNik(c *gin.Context) {
 	}
 
 	if chekUser.Status == "Pasien" {
-		pasien, _ := uh.UserRepository.CariPasienByNIK(c, chekUser.Nik)
+		pasien, _ := uh.UserRepository.CariPasienByNIKRepository(chekUser.Nik)
 		token, _ := rest.GenerateTokenUser(chekUser)
-		instansi, _ := uh.UserRepository.IntansiUser(c)
+		instansi, _ := uh.UserRepository.IntansiUserRepository()
 		pasien.Token = token["token"]
 		pasien.RefreshToken = token["refresh_token"]
 
@@ -1853,7 +1850,7 @@ func (uh *UserHandler) SignInByNik(c *gin.Context) {
 		}
 
 		// Tambahkan data alamat
-		alamat, _ := uh.UserRepository.GetAlamat(c, chekUser.Alamat)
+		alamat, _ := uh.UserRepository.GetAlamatRepository(chekUser.Alamat)
 
 		m["users"] = pasien
 		m["instansi"] = instansi
@@ -1885,18 +1882,18 @@ func (uh *UserHandler) UploadAvatar(c *gin.Context) {
 		return
 	}
 
-	userID := c.MustGet("userID").(int)
+	userID := c.MustGet("userID").(string)
 
 	user, _ := uh.UserRepository.GetUserByIDRepository(userID)
 
 	// DAPATKAN PHOTO SEBELUMNYA, DAN HAPUS
 	if user.Status == "Karyawan" {
-		kempolye, _ := uh.UserRepository.SearchEmploye(c, user.Nik)
+		kempolye, _ := uh.UserRepository.SearchEmployeRepository(user.Nik)
 		os.Remove(kempolye.Filephoto)
 	}
 
 	if user.Status == "Pasien" {
-		pasien, _ := uh.UserRepository.CariPasienByNIK(c, user.Nik)
+		pasien, _ := uh.UserRepository.CariPasienByNIKRepository(user.Nik)
 		os.Remove(pasien.LinkFoto)
 	}
 

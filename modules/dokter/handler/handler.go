@@ -16,7 +16,7 @@ type DokterHandler struct {
 }
 
 func (dh *DokterHandler) GetAllDokter(c *gin.Context) {
-	value, err := dh.DokterRepo.GetAllDokter(c)
+	value, err := dh.DokterRepo.GetAllDokterRepository()
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -47,7 +47,7 @@ func (dh *DokterHandler) CariDokterByKdPoli(c *gin.Context) {
 		return
 	}
 
-	listDokter, err := dh.DokterRepo.CariDokterByKdPoli(c, *payload)
+	listDokter, err := dh.DokterRepo.CariDokterByKdPoliRepository(*payload)
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -73,7 +73,7 @@ func (dh *DokterHandler) CariDokterByKdPoli(c *gin.Context) {
 // @Router			/informasi			[get]
 func (dh *DokterHandler) GetAllInformasi(c *gin.Context) {
 
-	value, err := dh.DokterRepo.GetAllInformasi(c)
+	value, err := dh.DokterRepo.GetAllInformasiRepository()
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -92,7 +92,7 @@ func (dh *DokterHandler) GetAllInformasi(c *gin.Context) {
 // @Failure      	201  			{array}  	helper.FailureResponse
 // @Router			/kamar-bangsal		[get]
 func (dh *DokterHandler) GetKamarBangsal(c *gin.Context) {
-	value, err := dh.DokterRepo.GetAllKBangsal(c)
+	value, err := dh.DokterRepo.GetAllKBangsalRepository()
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -111,7 +111,7 @@ func (dh *DokterHandler) GetKamarBangsal(c *gin.Context) {
 // @Failure      	201  			{array}  	helper.FailureResponse
 // @Router			/dokter			[get]
 func (dh *DokterHandler) DataDokter(c *gin.Context) {
-	value, err := dh.DokterRepo.DataDokter(c)
+	value, err := dh.DokterRepo.DataDokterRepository()
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)

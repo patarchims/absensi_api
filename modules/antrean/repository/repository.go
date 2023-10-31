@@ -5,7 +5,6 @@ import (
 	"absensi_api/modules/antrean/dto"
 	"absensi_api/modules/antrean/entity"
 	"absensi_api/modules/user"
-	"context"
 	"errors"
 	"fmt"
 	"log"
@@ -26,19 +25,17 @@ func NewAntrianRepository(db *gorm.DB) entity.AntrianRepository {
 	}
 }
 
-func (ar *antrianRepository) DetailPoli(ctx context.Context, params map[string]interface{}) (res map[string]interface{}, err error) {
+func (ar *antrianRepository) DetailPoliRepository(params map[string]interface{}) (res map[string]interface{}, err error) {
 	var result map[string]interface{}
 
 	kp := antrean.KPelayanan{}
 
-	query := "SELECT namapoli,kodepoli " +
-		"FROM vicore_lib.kpelayanan " +
-		"WHERE  maping_bpjs = ? " +
-		"LIMIT 1"
-	rs := ar.DB.WithContext(ctx).Raw(query, params["kodepoli"]).Scan(&kp)
+	query := "SELECT namapoli,kodepoli FROM vicore_lib.kpelayanan " +
+		"WHERE  maping_bpjs = ? LIMIT 1"
+	rs := ar.DB.Raw(query, params["kodepoli"]).Scan(&kp)
 
 	if rs.Error != nil {
-		log.Println(ctx, "[Error Query]", rs.Error)
+		log.Println("[Error Query]", rs.Error)
 	}
 	if rs.RowsAffected > 0 {
 		m := map[string]interface{}{
@@ -51,27 +48,27 @@ func (ar *antrianRepository) DetailPoli(ctx context.Context, params map[string]i
 	return result, err
 }
 
-func (ar *antrianRepository) LastCalledNonBPJS(ctx context.Context, payload *dto.StatusAntreanRequestNonBPJS) (res antrean.LastCalled, err error) {
+func (ar *antrianRepository) LastCalledNonBPJSRepository(payload *dto.StatusAntreanRequestNonBPJS) (res antrean.LastCalled, err error) {
 	query := "SELECT nomorantrean, angkaantrean FROM vicore_jkn.antrean_ol_pool " +
 		"WHERE tanggalperiksa = ? AND kodedokter = ? ORDER BY angkaantrean DESC " +
 		"LIMIT 1"
-	rs := ar.DB.WithContext(ctx).Raw(query, payload.TanggalPeriksa, payload.KodeDokter).Scan(&res)
+	rs := ar.DB.Raw(query, payload.TanggalPeriksa, payload.KodeDokter).Scan(&res)
 	if rs.Error != nil {
-		log.Println(ctx, "[Error Query]", err)
+		log.Println("[Error Query]", err)
 
 	}
 
 	return res, err
 }
 
-func (ar *antrianRepository) LastCalled(ctx context.Context, payload *dto.StatusAntrianRequest) (res antrean.LastCalled, err error) {
+func (ar *antrianRepository) LastCalledRepository(payload *dto.StatusAntrianRequest) (res antrean.LastCalled, err error) {
 
 	query := "SELECT nomorantrean, angkaantrean FROM vicore_jkn.antrean_ol_pool " +
 		"WHERE tanggalperiksa = ? AND kodedokter = ? ORDER BY angkaantrean DESC " +
 		"LIMIT 1"
-	rs := ar.DB.WithContext(ctx).Raw(query, payload.TanggalPeriksa, payload.KodeDokter).Scan(&res)
+	rs := ar.DB.Raw(query, payload.TanggalPeriksa, payload.KodeDokter).Scan(&res)
 	if rs.Error != nil {
-		log.Println(ctx, "[Error Query]", err)
+		log.Println("[Error Query]", err)
 
 	}
 
@@ -93,11 +90,12 @@ func (ar *antrianRepository) DetailTaripDokterByKodeDokterStrRepository(kdDokter
 
 	return res, err
 }
-func (ar *antrianRepository) DetailTaripDokterByKodeDokter(ctx context.Context, kdDokter int) (res antrean.KtaripDokter, err error) {
+
+func (ar *antrianRepository) DetailTaripDokterByKodeDokterRepository(kdDokter int) (res antrean.KtaripDokter, err error) {
 	query := "SELECT  * FROM vicore_lib.ktaripdokter a " +
 		"INNER JOIN vicore_hrd.kemployee b ON b.idk=a.iddokter WHERE  iddokter =?"
 
-	rs := ar.DB.WithContext(ctx).Raw(query, kdDokter).Scan(&res)
+	rs := ar.DB.Raw(query, kdDokter).Scan(&res)
 	if rs.Error != nil {
 		return res, err
 	}
@@ -108,7 +106,7 @@ func (ar *antrianRepository) DetailTaripDokterByKodeDokter(ctx context.Context, 
 	return res, err
 }
 
-func (ar *antrianRepository) JmlAntreanNonBPJS(ctx context.Context, payload *dto.StatusAntreanRequestNonBPJS, kodeDokter string) (res int, err error) {
+func (ar *antrianRepository) JmlAntreanNonBPJSRepository(payload *dto.StatusAntreanRequestNonBPJS, kodeDokter string) (res int, err error) {
 	type jmlAntrean struct {
 		Jumlah int `json:"jumlah"`
 	}
@@ -117,15 +115,15 @@ func (ar *antrianRepository) JmlAntreanNonBPJS(ctx context.Context, payload *dto
 	query := "SELECT COUNT(*) AS Jumlah " +
 		"FROM antrian_ol WHERE  tgl_periksa = ? AND kd_dokter = ? AND status = 'tunggu'"
 
-	rs := ar.DB.WithContext(ctx).Raw(query, payload.TanggalPeriksa, kodeDokter).Scan(&ja)
+	rs := ar.DB.Raw(query, payload.TanggalPeriksa, kodeDokter).Scan(&ja)
 	if rs.Error != nil {
-		log.Println(ctx, "[Error Query]", err)
+		log.Println("[Error Query]", err)
 	}
 
 	return ja.Jumlah, err
 }
 
-func (ar *antrianRepository) JmlAntrean(ctx context.Context, payload *dto.StatusAntrianRequest, kodeDokter string) (res int, err error) {
+func (ar *antrianRepository) JmlAntreanRepository(payload *dto.StatusAntrianRequest, kodeDokter string) (res int, err error) {
 
 	type jmlAntrean struct {
 		Jumlah int `json:"jumlah"`
@@ -135,15 +133,15 @@ func (ar *antrianRepository) JmlAntrean(ctx context.Context, payload *dto.Status
 	query := "SELECT COUNT(*) AS Jumlah " +
 		"FROM antrian_ol WHERE  tgl_periksa = ? AND kd_dokter = ? AND status = 'tunggu'"
 
-	rs := ar.DB.WithContext(ctx).Raw(query, payload.TanggalPeriksa, kodeDokter).Scan(&ja)
+	rs := ar.DB.Raw(query, payload.TanggalPeriksa, kodeDokter).Scan(&ja)
 	if rs.Error != nil {
-		log.Println(ctx, "[Error Query]", err)
+		log.Println("[Error Query]", err)
 	}
 
 	return ja.Jumlah, err
 }
 
-func (ar *antrianRepository) GetMobileJknByKodebooking(ctx context.Context, kodebooking string) (
+func (ar *antrianRepository) GetMobileJknByKodebookingRepository(kodebooking string) (
 	res dto.GetMobileJknByKodebookingDTO, err error) {
 
 	query := `
@@ -159,19 +157,20 @@ func (ar *antrianRepository) GetMobileJknByKodebooking(ctx context.Context, kode
 		WHERE no_book = ?
 	`
 
-	result := ar.DB.WithContext(ctx).Raw(query, kodebooking).Scan(&res)
+	result := ar.DB.Raw(query, kodebooking).Scan(&res)
+
 	if result.Error != nil || res.NoAntrian == "" {
-		log.Println(ctx, "[Error Query]", err)
+		log.Println("[Error Query]", err)
 		return res, errors.New("Antrean dengan kode booking tersebut tidak ditemukan")
 	}
 
 	return res, nil
 }
 
-func (ar *antrianRepository) CheckAntreanNonBPJS(ctx context.Context, req dto.GetSisaAntrianRequest) (res dto.CheckAntreanNonBPJSResponse, err error) {
+func (ar *antrianRepository) CheckAntreanNonBPJSRepository(req dto.GetSisaAntrianRequest) (res dto.CheckAntreanNonBPJSResponse, err error) {
 
 	query := `  SELECT   ket_update, status,  no_antrian , checked_in FROM vicore_tmp.antrian_ol WHERE no_book = ? `
-	rs := ar.DB.WithContext(ctx).Raw(query, req.Kodebooking).Scan(&res)
+	rs := ar.DB.Raw(query, req.Kodebooking).Scan(&res)
 	if rs.Error != nil {
 		return res, err
 	}
@@ -182,7 +181,7 @@ func (ar *antrianRepository) CheckAntreanNonBPJS(ctx context.Context, req dto.Ge
 
 }
 
-func (ar *antrianRepository) GetSisaAntreanNonBPJS(ctx context.Context, req dto.GetSisaAntrianRequest) (res dto.SisaAntreanNonBPJSResponse, err error) {
+func (ar *antrianRepository) GetSisaAntreanNonBPJSRepository(req dto.GetSisaAntrianRequest) (res dto.SisaAntreanNonBPJSResponse, err error) {
 
 	kodeBook := dto.GetMobileJknByKodebookingDTO{}
 
@@ -191,10 +190,10 @@ func (ar *antrianRepository) GetSisaAntreanNonBPJS(ctx context.Context, req dto.
 				WHERE no_book = ?
 			`
 
-	result := ar.DB.WithContext(ctx).Raw(query, req.Kodebooking).Scan(&kodeBook)
+	result := ar.DB.Raw(query, req.Kodebooking).Scan(&kodeBook)
 
 	if result.Error != nil || kodeBook.NoAntrian == "" {
-		log.Println(ctx, "[Error Query]", err)
+		log.Println("[Error Query]", err)
 		return res, errors.New("Antrean dengan kode booking tersebut tidak ditemukan")
 	}
 
@@ -211,10 +210,10 @@ func (ar *antrianRepository) GetSisaAntreanNonBPJS(ctx context.Context, req dto.
 	WHERE kd_dokter=SUBSTRING_INDEX((SUBSTRING_INDEX(?,'-',2) ),'-',-1) AND CAST(no_antrian AS SIGNED INTEGER)<CAST(RIGHT(?,3) AS SIGNED INTEGER) AND STATUS='tunggu'
 	AND tgl_periksa=CONCAT(SUBSTRING(SUBSTRING_INDEX(?,'-',-1) ,1,4),'-',SUBSTRING(SUBSTRING_INDEX(?,'-',-1) ,5,2),'-', SUBSTRING(SUBSTRING_INDEX(?,'-',-1) ,7,2))
 	`
-	value := ar.DB.WithContext(ctx).Raw(quers, kodeBook.EstimasiPerPasien, req.Kodebooking, req.Kodebooking, req.Kodebooking, req.Kodebooking, req.Kodebooking).Scan(&sisa)
+	value := ar.DB.Raw(quers, kodeBook.EstimasiPerPasien, req.Kodebooking, req.Kodebooking, req.Kodebooking, req.Kodebooking, req.Kodebooking).Scan(&sisa)
 
 	if value.Error != nil {
-		log.Println(ctx, "[Error Query]", err)
+		log.Println("[Error Query]", err)
 		return res, errors.New("Error query")
 	}
 
@@ -229,7 +228,7 @@ func (ar *antrianRepository) GetSisaAntreanNonBPJS(ctx context.Context, req dto.
 	return res, nil
 }
 
-func (ar *antrianRepository) GetSisaAntrean(ctx context.Context, req dto.GetSisaAntrianRequest) (
+func (ar *antrianRepository) GetSisaAntreanRepository(req dto.GetSisaAntrianRequest) (
 	res dto.SisaAntreanResponse, err error) {
 
 	kodeBook := dto.GetMobileJknByKodebookingDTO{}
@@ -239,10 +238,10 @@ func (ar *antrianRepository) GetSisaAntrean(ctx context.Context, req dto.GetSisa
 				WHERE no_book = ?
 			`
 
-	result := ar.DB.WithContext(ctx).Raw(query, req.Kodebooking).Scan(&kodeBook)
+	result := ar.DB.Raw(query, req.Kodebooking).Scan(&kodeBook)
 
 	if result.Error != nil || kodeBook.NoAntrian == "" {
-		log.Println(ctx, "[Error Query]", err)
+		log.Println("[Error Query]", err)
 		return res, errors.New("Antrean dengan kode booking tersebut tidak ditemukan")
 	}
 
@@ -259,10 +258,10 @@ func (ar *antrianRepository) GetSisaAntrean(ctx context.Context, req dto.GetSisa
 	WHERE kd_dokter=SUBSTRING_INDEX((SUBSTRING_INDEX(?,'-',2) ),'-',-1) AND CAST(no_antrian AS SIGNED INTEGER)<CAST(RIGHT(?,3) AS SIGNED INTEGER) AND STATUS='tunggu'
 	AND tgl_periksa=CONCAT(SUBSTRING(SUBSTRING_INDEX(?,'-',-1) ,1,4),'-',SUBSTRING(SUBSTRING_INDEX(?,'-',-1) ,5,2),'-', SUBSTRING(SUBSTRING_INDEX(?,'-',-1) ,7,2))
 	`
-	value := ar.DB.WithContext(ctx).Raw(quers, kodeBook.EstimasiPerPasien, req.Kodebooking, req.Kodebooking, req.Kodebooking, req.Kodebooking, req.Kodebooking).Scan(&sisa)
+	value := ar.DB.Raw(quers, kodeBook.EstimasiPerPasien, req.Kodebooking, req.Kodebooking, req.Kodebooking, req.Kodebooking, req.Kodebooking).Scan(&sisa)
 
 	if value.Error != nil {
-		log.Println(ctx, "[Error Query]", err)
+		log.Println("[Error Query]", err)
 		return res, errors.New("Error query")
 	}
 
@@ -277,7 +276,7 @@ func (ar *antrianRepository) GetSisaAntrean(ctx context.Context, req dto.GetSisa
 	return res, nil
 }
 
-func (ar *antrianRepository) GetAntreanByKodeBooking(ctx context.Context, kodeBooking string) (
+func (ar *antrianRepository) GetAntreanByKodeBookingRepository(kodeBooking string) (
 	antrianOL antrean.AntrianOl, err error) {
 
 	if err = ar.DB.Where("no_book = ?", kodeBooking).Take(&antrianOL).Error; err != nil {
@@ -295,7 +294,7 @@ func (ar *antrianRepository) GetAntreanByKodeBooking(ctx context.Context, kodeBo
 	return antrianOL, nil
 }
 
-func (ar *antrianRepository) BatalAntrean(ctx context.Context, kodeBooking, keterangan string) (isSuccessBatal bool) {
+func (ar *antrianRepository) BatalAntreanRepository(kodeBooking, keterangan string) (isSuccessBatal bool) {
 
 	if err := ar.DB.Model(antrean.AntrianOl{}).
 		Where("no_book = ? ", kodeBooking).
@@ -313,7 +312,7 @@ func (ar *antrianRepository) BatalAntrean(ctx context.Context, kodeBooking, kete
 }
 
 // CHECK IN
-func (ar *antrianRepository) CheckIn(ctx context.Context, kodeBooking string, waktu int64) (isSuccess bool) {
+func (ar *antrianRepository) CheckInRepository(kodeBooking string, waktu int64) (isSuccess bool) {
 
 	t := time.UnixMilli(waktu)
 	now := t.Format("2006-01-02 15:04:05")
@@ -340,7 +339,7 @@ func (ar *antrianRepository) CheckPasienDuplikatRepository(noka string) (isDupli
 	return true
 }
 
-func (ar *antrianRepository) InsertPasienBaru(ctx context.Context, pasienBaru antrean.AntrianOl) (isSuccess bool, norm string) {
+func (ar *antrianRepository) InsertPasienBaruRepository(pasienBaru antrean.AntrianOl) (isSuccess bool, norm string) {
 	result := ar.DB.Create(&pasienBaru)
 	if result.Error != nil || result.RowsAffected == 0 {
 		return false, ""
@@ -349,7 +348,7 @@ func (ar *antrianRepository) InsertPasienBaru(ctx context.Context, pasienBaru an
 	return true, "000000"
 }
 
-func (ar *antrianRepository) GetJadwalOperasi(ctx context.Context, tanggalAwal, tanggalAkhir string) (
+func (ar *antrianRepository) GetJadwalOperasiRepository(tanggalAwal, tanggalAkhir string) (
 	jadopOls []antrean.JadopOl, err error) {
 
 	if err = ar.DB.Where("tgl_operasi BETWEEN ? AND ? ", tanggalAwal, tanggalAkhir).
@@ -361,7 +360,7 @@ func (ar *antrianRepository) GetJadwalOperasi(ctx context.Context, tanggalAwal, 
 	return jadopOls, nil
 }
 
-func (ar *antrianRepository) GetKodeBookingOperasiByNoPeserta(ctx context.Context, noPeserta string) (
+func (ar *antrianRepository) GetKodeBookingOperasiByNoPesertaRepository(noPeserta string) (
 	jadopOls []antrean.JadopOl, err error) {
 
 	if err = ar.DB.Where("noka = ? ", noPeserta).
@@ -374,18 +373,10 @@ func (ar *antrianRepository) GetKodeBookingOperasiByNoPeserta(ctx context.Contex
 }
 
 // CEK ANTREAN BY NIK
-func (ar *antrianRepository) CheckAntreanByNIK(ctx context.Context, req dto.GetAntrianNonBPJSRequest) (
+func (ar *antrianRepository) CheckAntreanByNIKRepository(req dto.GetAntrianNonBPJSRequest) (
 	jumlah int64, err error) {
 
-	// OLD
-	// result := ar.DB.Table("vicore_tmp.antrian_ol ").
-	// 	Select("*").
-	// 	Where("nik = ?  AND kd_dokter = ? AND  status =?", req.Nik, req.Kodedokter, "tunggu").
-	// 	Count(&jumlah)
-	result := ar.DB.Table("vicore_tmp.antrian_ol ").
-		Select("*").
-		Where("nik = ?  AND  status =?", req.Nik, "tunggu").
-		Count(&jumlah)
+	result := ar.DB.Table("vicore_tmp.antrian_ol ").Select("*").Where("nik = ?  AND  status =?", req.Nik, "tunggu").Count(&jumlah)
 
 	if result.Error != nil {
 		return jumlah, errors.New("Data tidak di temukan")
@@ -400,13 +391,9 @@ func (ar *antrianRepository) CheckAntreanByNIK(ctx context.Context, req dto.GetA
 }
 
 // TODO nomorKartu, tglPeriksa, kodePoli string
-func (ar *antrianRepository) CheckAntrean(ctx context.Context, req dto.GetAntrianRequest) (
+func (ar *antrianRepository) CheckAntreanRepository(req dto.GetAntrianRequest) (
 	jumlah int64, err error) {
 
-	// result := ar.DB.Table("vicore_tmp.antrian_ol ").
-	// 	Select("*").
-	// 	Where("noka = ?  AND kd_dokter = ? AND  status =?", req.Nomorkartu, req.Kodedokter, "tunggu").
-	// 	Count(&jumlah)
 	result := ar.DB.Table("vicore_tmp.antrian_ol ").
 		Select("*").
 		Where("nik = ?  AND  status =?", req.Nik, "tunggu").
@@ -423,7 +410,7 @@ func (ar *antrianRepository) CheckAntrean(ctx context.Context, req dto.GetAntria
 
 }
 
-func (ar *antrianRepository) CheckDokterLibur(ctx context.Context, tglPeriksa string, kodeDokter string) (
+func (ar *antrianRepository) CheckDokterLiburRepository(tglPeriksa string, kodeDokter string) (
 	dokterLiburs antrean.LiburOl, err error) {
 
 	if err = ar.DB.Where("keterangan = ? AND tanggal = ?", kodeDokter, tglPeriksa).Find(&dokterLiburs).Error; err != nil {
@@ -433,7 +420,7 @@ func (ar *antrianRepository) CheckDokterLibur(ctx context.Context, tglPeriksa st
 	return dokterLiburs, nil
 }
 
-func (ar *antrianRepository) CheckJadwalPraktek(ctx context.Context, tglPeriksa string, idDokter string) (
+func (ar *antrianRepository) CheckJadwalPraktekRepository(tglPeriksa string, idDokter string) (
 	jadwal int64, err error) {
 
 	date, _ := time.Parse("2006-01-02", tglPeriksa)
@@ -449,16 +436,16 @@ func (ar *antrianRepository) CheckJadwalPraktek(ctx context.Context, tglPeriksa 
 		WHERE ` + hari + ` = 1 AND iddokter = ?
 	`
 	// JUMLAH
-	result := ar.DB.WithContext(ctx).Raw(query, idDokter).Scan(&jadwal)
+	result := ar.DB.Raw(query, idDokter).Scan(&jadwal)
 	if result.Error != nil {
-		log.Println(ctx, "[Error Query]", err)
+		log.Println("[Error Query]", result.Error)
 		return jadwal, err
 	}
 
 	return jadwal, nil
 }
 
-func (ar *antrianRepository) CheckKuota(ctx context.Context, tglPeriksa string, idDokter string, kuotaToday int) (isAvailable bool) {
+func (ar *antrianRepository) CheckKuotaRepository(tglPeriksa string, idDokter string, kuotaToday int) (isAvailable bool) {
 
 	var jmlhDaftar int64
 	var antrianOl antrean.AntrianOl
@@ -478,12 +465,11 @@ func (ar *antrianRepository) CheckKuota(ctx context.Context, tglPeriksa string, 
 	return true
 }
 
-func (ar *antrianRepository) DetailProfilPasien(ctx context.Context, nik string) (dprofilpasien antrean.Dprofilpasien, err error) {
+func (ar *antrianRepository) DetailProfilPasien(nik string) (dprofilpasien antrean.Dprofilpasien, err error) {
 
 	query1 := `SELECT *  FROM vicore_his.dprofilpasien WHERE nik= ?  LIMIT 1`
 
-	err = ar.DB.WithContext(ctx).
-		Raw(query1, nik).
+	err = ar.DB.Raw(query1, nik).
 		Scan(&dprofilpasien).Error
 
 	if err != nil {
@@ -493,9 +479,9 @@ func (ar *antrianRepository) DetailProfilPasien(ctx context.Context, nik string)
 	return dprofilpasien, nil
 }
 
-func (ar *antrianRepository) GetDebiturByKd(ctx context.Context, strKode string) (res user.DebiturModel, err error) {
+func (ar *antrianRepository) GetDebiturByKd(strKode string) (res user.DebiturModel, err error) {
 	query := "SELECT * FROM vicore_lib.kdebitur WHERE kode=? LIMIT 1"
-	result := ar.DB.WithContext(ctx).Raw(query, strKode).Scan(&res)
+	result := ar.DB.Raw(query, strKode).Scan(&res)
 
 	if result.Error != nil {
 		message := fmt.Sprintf("Data %s, tidak ditemukan", "Debitur")
@@ -506,18 +492,11 @@ func (ar *antrianRepository) GetDebiturByKd(ctx context.Context, strKode string)
 
 }
 
-func (ar *antrianRepository) InsertAntreanNONJKN(ctx context.Context, req dto.GetAntrianNonBPJSRequest, detailKTaripDokter antrean.KtaripDokter, kotaHariIni int, detailPoli antrean.KPelayanan, noRM string, debitur user.DebiturModel, detaiProfilPasien antrean.Dprofilpasien) (response dto.InsertPasienNONBPJSDTO, err error) {
+func (ar *antrianRepository) InsertAntreanNONJKNRepository(req dto.GetAntrianNonBPJSRequest, detailKTaripDokter antrean.KtaripDokter, kotaHariIni int, detailPoli antrean.KPelayanan, noRM string, debitur user.DebiturModel, detaiProfilPasien antrean.Dprofilpasien) (response dto.InsertPasienNONBPJSDTO, err error) {
 	// TODO : RS
-	// CHANGE RSHP :> RS HARAPAN
-	// CHANGE RSVI :> RS VITA INSANI
-	// change RSTP :> RS TIARA
-	// change METH :> RS METHODIST
-	// chane RSAB :> RS FATIMAH KETAPANG
 
 	query1 := `
-		SELECT COALESCE(LPAD(CONVERT(@last_no_antrian :=MAX(no_antrian),SIGNED INTEGER)+1,3,0),'001') AS no_antre,
-			CONCAT('RSAB-', ? ,'-',REPLACE(?,'-',''),COALESCE(LPAD(CONVERT(@last_no_antrian :=MAX(no_antrian),SIGNED INTEGER)+1,3,0),'001')) AS kobook,
-			? AS date
+		SELECT COALESCE(LPAD(CONVERT(@last_no_antrian :=MAX(no_antrian),SIGNED INTEGER)+1,3,0),'001') AS no_antre, CONCAT('RSAB-', ? ,'-',REPLACE(?,'-',''),COALESCE(LPAD(CONVERT(@last_no_antrian :=MAX(no_antrian),SIGNED INTEGER)+1,3,0),'001')) AS kobook, ? AS date
 		FROM vicore_tmp.antrian_ol
 		WHERE tgl_periksa = ?
 		AND kd_dokter = ?
@@ -529,8 +508,7 @@ func (ar *antrianRepository) InsertAntreanNONJKN(ctx context.Context, req dto.Ge
 		Date    string
 	}
 	result1 := Result1{}
-	err = ar.DB.WithContext(ctx).
-		Raw(query1, detailKTaripDokter.Iddokter, req.Tanggalperiksa, req.Tanggalperiksa, req.Tanggalperiksa, detailKTaripDokter.Iddokter).
+	err = ar.DB.Raw(query1, detailKTaripDokter.Iddokter, req.Tanggalperiksa, req.Tanggalperiksa, req.Tanggalperiksa, detailKTaripDokter.Iddokter).
 		Scan(&result1).Error
 
 	if err != nil {
@@ -552,7 +530,7 @@ func (ar *antrianRepository) InsertAntreanNONJKN(ctx context.Context, req dto.Ge
 	jumlahAntrian := len(antrians) + 1
 
 	// GET TIME ELAPSED HERE
-	timeElapsed := ar.getTimeElapsed(ctx, req.Tanggalperiksa, req.Kodedokter, int64(detailKTaripDokter.EstimasiPerPasien), int64(jumlahAntrian), detailKTaripDokter)
+	timeElapsed := ar.getTimeElapsed(req.Tanggalperiksa, req.Kodedokter, int64(detailKTaripDokter.EstimasiPerPasien), int64(jumlahAntrian), detailKTaripDokter)
 
 	var kodeDeb string
 	var namaDeb string
@@ -637,22 +615,11 @@ func (ar *antrianRepository) InsertAntreanNONJKN(ctx context.Context, req dto.Ge
 	return response, nil
 }
 
-func (ar *antrianRepository) InsertAntreanMjkn(ctx context.Context, req dto.GetAntrianRequest, detailKTaripDokter antrean.KtaripDokter, kotaHariIni int, detailPoli antrean.KPelayanan, noRM string, detaiProfilPasien antrean.Dprofilpasien) (response dto.InsertPasienDTO, err error) {
-
-	// TODO : RS
-	// CHANGE RSHP :> RS HARAPAN
-	// CHANGE RSVI :> RS VITA INSANI
-	// change RSTP :> RS TIARA
-	// change METH :> RS METHODIST
-	// chane RSAB :> RS FATIMAH KETAPANG
+func (ar *antrianRepository) InsertAntreanMjknRepository(req dto.GetAntrianRequest, detailKTaripDokter antrean.KtaripDokter, kotaHariIni int, detailPoli antrean.KPelayanan, noRM string, detaiProfilPasien antrean.Dprofilpasien) (response dto.InsertPasienDTO, err error) {
 
 	query1 := `
-		SELECT COALESCE(LPAD(CONVERT(@last_no_antrian :=MAX(no_antrian),SIGNED INTEGER)+1,3,0),'001') AS no_antre,
-			CONCAT('RSAB-', ? ,'-',REPLACE(?,'-',''),COALESCE(LPAD(CONVERT(@last_no_antrian :=MAX(no_antrian),SIGNED INTEGER)+1,3,0),'001')) AS kobook,
-			? AS date
-		FROM vicore_tmp.antrian_ol
-		WHERE tgl_periksa = ?
-		AND kd_dokter = ?
+		SELECT COALESCE(LPAD(CONVERT(@last_no_antrian :=MAX(no_antrian),SIGNED INTEGER)+1,3,0),'001') AS no_antre, CONCAT('RSAB-', ? ,'-',REPLACE(?,'-',''),COALESCE(LPAD(CONVERT(@last_no_antrian :=MAX(no_antrian),SIGNED INTEGER)+1,3,0),'001')) AS kobook, ? AS date
+		FROM vicore_tmp.antrian_ol WHERE tgl_periksa = ? AND kd_dokter = ?
 
 	`
 	type Result1 struct {
@@ -661,8 +628,7 @@ func (ar *antrianRepository) InsertAntreanMjkn(ctx context.Context, req dto.GetA
 		Date    string
 	}
 	result1 := Result1{}
-	err = ar.DB.WithContext(ctx).
-		Raw(query1, detailKTaripDokter.Iddokter, req.Tanggalperiksa, req.Tanggalperiksa, req.Tanggalperiksa, detailKTaripDokter.Iddokter).
+	err = ar.DB.Raw(query1, detailKTaripDokter.Iddokter, req.Tanggalperiksa, req.Tanggalperiksa, req.Tanggalperiksa, detailKTaripDokter.Iddokter).
 		Scan(&result1).Error
 
 	if err != nil {
@@ -681,7 +647,7 @@ func (ar *antrianRepository) InsertAntreanMjkn(ctx context.Context, req dto.GetA
 	jumlahAntrian := len(antrians) + 1
 
 	// GET TIME ELAPSED HERE
-	timeElapsed := ar.getTimeElapsed(ctx, req.Tanggalperiksa, strconv.Itoa(req.Kodedokter), int64(detailKTaripDokter.EstimasiPerPasien), int64(jumlahAntrian), detailKTaripDokter)
+	timeElapsed := ar.getTimeElapsed(req.Tanggalperiksa, strconv.Itoa(req.Kodedokter), int64(detailKTaripDokter.EstimasiPerPasien), int64(jumlahAntrian), detailKTaripDokter)
 
 	data2 := antrean.AntrianOl{
 		// PROFILE PASIEN
@@ -756,7 +722,7 @@ func (ar *antrianRepository) InsertAntreanMjkn(ctx context.Context, req dto.GetA
 }
 
 // TIMEELAPSED
-func (ar *antrianRepository) getTimeElapsed(ctx context.Context, tglPeriksa, kodeDokterRs string, estimasiPerPasien, jumlahAntrean int64, detailKTaripDokter antrean.KtaripDokter) string {
+func (ar *antrianRepository) getTimeElapsed(tglPeriksa, kodeDokterRs string, estimasiPerPasien, jumlahAntrean int64, detailKTaripDokter antrean.KtaripDokter) string {
 	date, _ := time.Parse("2006-01-02", tglPeriksa)
 	number := strings.ToLower(date.Format("Mon"))
 
@@ -800,9 +766,9 @@ func (ar *antrianRepository) getTimeElapsed(ctx context.Context, tglPeriksa, kod
 
 }
 
-func (ar *antrianRepository) CariPoli(ctx context.Context, kdPoli string) (res antrean.KPelayanan, err error) {
+func (ar *antrianRepository) CariPoliRepository(kdPoli string) (res antrean.KPelayanan, err error) {
 	query := "SELECT * FROM vicore_lib.kpelayanan WHERE maping_bpjs = ? LIMIT 1"
-	rs := ar.DB.WithContext(ctx).Raw(query, kdPoli).Scan(&res)
+	rs := ar.DB.Raw(query, kdPoli).Scan(&res)
 	if rs.Error != nil {
 		return res, err
 	}
@@ -813,11 +779,9 @@ func (ar *antrianRepository) CariPoli(ctx context.Context, kdPoli string) (res a
 }
 
 // GET JADWAL DOKTER
-func (ar *antrianRepository) GetJadwalDokter(ctx context.Context, strKodePoli string, strToday string, strDay string) (res []antrean.LibKtaripDokter, err error) {
-	query := `
-	SELECT a.` + strToday + ` as jadwal,  a.` + strDay + ` AS layanan, a.iddokter AS id_dokter, b.nama AS nama_dokter FROM vicore_lib.ktaripdokter AS a LEFT JOIN vicore_hrd.kemployee AS b ON a.iddokter=b.idk WHERE a.maping_poli=?
-	`
-	result := ar.DB.WithContext(ctx).Raw(query, strKodePoli).Scan(&res)
+func (ar *antrianRepository) GetJadwalDokterRepository(strKodePoli string, strToday string, strDay string) (res []antrean.LibKtaripDokter, err error) {
+	query := `SELECT a.` + strToday + ` as jadwal,  a.` + strDay + ` AS layanan, a.iddokter AS id_dokter, b.nama AS nama_dokter FROM vicore_lib.ktaripdokter AS a LEFT JOIN vicore_hrd.kemployee AS b ON a.iddokter=b.idk WHERE a.maping_poli=?`
+	result := ar.DB.Raw(query, strKodePoli).Scan(&res)
 
 	if result.Error != nil {
 		message := fmt.Sprintf("Jadwal %s tidak ditemukan", "Dokter")

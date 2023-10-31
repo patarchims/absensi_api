@@ -5,7 +5,6 @@ import (
 	"absensi_api/modules/antrean/dto"
 	"absensi_api/modules/antrean/entity"
 	"absensi_api/modules/antrean/mapper"
-	"context"
 	"errors"
 	"fmt"
 	"log"
@@ -27,14 +26,14 @@ func NewAntrianUseCase(ar entity.AntrianRepository, IAntrianMapper mapper.IAntri
 	}
 }
 
-func (au *antrianUseCase) GetStatusAntreanNonBPJS(ctx context.Context, payload *dto.StatusAntreanRequestNonBPJS, detailPoli antrean.KPelayanan) (res dto.StatusAntreanDTO, err error) {
+func (au *antrianUseCase) GetStatusAntreanNonBPJSUsecase(payload *dto.StatusAntreanRequestNonBPJS, detailPoli antrean.KPelayanan) (res dto.StatusAntreanDTO, err error) {
 	detailKTaripDokter, err := au.antrianRepository.DetailTaripDokterByKodeDokterStrRepository(payload.KodeDokter)
 	if err != nil || detailKTaripDokter.Iddokter == "" {
 		message := fmt.Sprintf("Kode Dokter  %s   tidak ditemukan", payload.KodeDokter)
 		return res, errors.New(message)
 	}
-	lastCalled, _ := au.antrianRepository.LastCalledNonBPJS(ctx, payload)
-	jmlAntrean, _ := au.antrianRepository.JmlAntreanNonBPJS(ctx, payload, detailKTaripDokter.Iddokter)
+	lastCalled, _ := au.antrianRepository.LastCalledNonBPJSRepository(payload)
+	jmlAntrean, _ := au.antrianRepository.JmlAntreanNonBPJSRepository(payload, detailKTaripDokter.Iddokter)
 
 	antreanPanggil := "-"
 	if lastCalled.Nomorantrean != "" {
@@ -77,17 +76,17 @@ func (au *antrianUseCase) GetStatusAntreanNonBPJS(ctx context.Context, payload *
 	return res, nil
 }
 
-func (au *antrianUseCase) GetStatusAntrean(ctx context.Context, payload *dto.StatusAntrianRequest, detailPoli antrean.KPelayanan) (res dto.StatusAntreanDTO, err error) {
+func (au *antrianUseCase) GetStatusAntreanUsecase(payload *dto.StatusAntrianRequest, detailPoli antrean.KPelayanan) (res dto.StatusAntreanDTO, err error) {
 
-	detailKTaripDokter, err := au.antrianRepository.DetailTaripDokterByKodeDokter(ctx, payload.KodeDokter)
+	detailKTaripDokter, err := au.antrianRepository.DetailTaripDokterByKodeDokterRepository(payload.KodeDokter)
 	if err != nil || detailKTaripDokter.Iddokter == "" {
 		str := strconv.Itoa(payload.KodeDokter)
 		message := fmt.Sprintf("Kode Dokter  %s   tidak ditemukan", str)
 		return res, errors.New(message)
 	}
-	lastCalled, _ := au.antrianRepository.LastCalled(ctx, payload)
+	lastCalled, _ := au.antrianRepository.LastCalledRepository(payload)
 
-	jmlAntrean, _ := au.antrianRepository.JmlAntrean(ctx, payload, detailKTaripDokter.Iddokter)
+	jmlAntrean, _ := au.antrianRepository.JmlAntreanRepository(payload, detailKTaripDokter.Iddokter)
 
 	antreanPanggil := "-"
 	if lastCalled.Nomorantrean != "" {
@@ -130,11 +129,11 @@ func (au *antrianUseCase) GetStatusAntrean(ctx context.Context, payload *dto.Sta
 	return res, nil
 }
 
-func (au *antrianUseCase) GetMobileJknByKodebooking(ctx context.Context, req dto.GetSisaAntrianRequest) (res map[string]any, err error) {
+func (au *antrianUseCase) GetMobileJknByKodebookingUsecase(req dto.GetSisaAntrianRequest) (res map[string]any, err error) {
 
 	m := map[string]any{}
 
-	result, err := au.antrianRepository.GetMobileJknByKodebooking(ctx, req.Kodebooking)
+	result, err := au.antrianRepository.GetMobileJknByKodebookingRepository(req.Kodebooking)
 	if err != nil || result.NoAntrian == "" {
 		return res, err
 	}
@@ -143,14 +142,14 @@ func (au *antrianUseCase) GetMobileJknByKodebooking(ctx context.Context, req dto
 
 }
 
-func (au *antrianUseCase) BatalAntrean(ctx context.Context, req dto.BatalAntreanRequest) (isSuccessBatal bool, err error) {
+func (au *antrianUseCase) BatalAntreanUsecase(req dto.BatalAntreanRequest) (isSuccessBatal bool, err error) {
 
-	antrean, err := au.antrianRepository.GetAntreanByKodeBooking(ctx, req.Kodebooking)
+	antrean, err := au.antrianRepository.GetAntreanByKodeBookingRepository(req.Kodebooking)
 	if err != nil {
 		return false, err
 	}
 
-	isSuccess := au.antrianRepository.BatalAntrean(ctx, antrean.NoBook, req.Keterangan)
+	isSuccess := au.antrianRepository.BatalAntreanRepository(antrean.NoBook, req.Keterangan)
 	if !isSuccess {
 		message := fmt.Sprintf("Data %s gagal diupdate", req.Kodebooking)
 		return false, errors.New(message)
@@ -159,7 +158,7 @@ func (au *antrianUseCase) BatalAntrean(ctx context.Context, req dto.BatalAntrean
 	return true, nil
 }
 
-func (au *antrianUseCase) RegisterPasienBaru(ctx context.Context, req dto.RegisterPasienBaruRequest) (res dto.ResPasienBaru, err error) {
+func (au *antrianUseCase) RegisterPasienBaruUsecase(req dto.RegisterPasienBaruRequest) (res dto.ResPasienBaru, err error) {
 
 	exists := au.antrianRepository.CheckPasienDuplikatRepository(req.Nomorkartu)
 
@@ -170,7 +169,7 @@ func (au *antrianUseCase) RegisterPasienBaru(ctx context.Context, req dto.Regist
 
 	mapperPayload := au.IAntrianMapper.ToAntrianOlModelMapper(req)
 
-	isSuccess, norm := au.antrianRepository.InsertPasienBaru(ctx, mapperPayload)
+	isSuccess, norm := au.antrianRepository.InsertPasienBaruRepository(mapperPayload)
 	if !isSuccess {
 		message := fmt.Sprintf("Data %s gagal simpan ", req.Nik)
 		return res, errors.New(message)
@@ -181,9 +180,9 @@ func (au *antrianUseCase) RegisterPasienBaru(ctx context.Context, req dto.Regist
 	return res, nil
 }
 
-func (au *antrianUseCase) AmbilAntreanNONBPJS(ctx context.Context, req dto.GetAntrianNonBPJSRequest, detailPoli antrean.KPelayanan, detaiProfilPasien antrean.Dprofilpasien) (response dto.InsertPasienNONBPJSDTO, err error) {
+func (au *antrianUseCase) AmbilAntreanNONBPJSUsecase(req dto.GetAntrianNonBPJSRequest, detailPoli antrean.KPelayanan, detaiProfilPasien antrean.Dprofilpasien) (response dto.InsertPasienNONBPJSDTO, err error) {
 	// validasi nomor antrean hanya boleh diambil satu kali pada tanggal dan poli yang sama
-	alreadyGetAntrean, err := au.antrianRepository.CheckAntreanByNIK(ctx, req)
+	alreadyGetAntrean, err := au.antrianRepository.CheckAntreanByNIKRepository(req)
 	if err != nil || alreadyGetAntrean > 0 {
 		return response, err
 	}
@@ -239,7 +238,7 @@ func (au *antrianUseCase) AmbilAntreanNONBPJS(ctx context.Context, req dto.GetAn
 	}
 
 	// VALIDASI POLI TUTUP ATAU KUOTA HABIS
-	checkKuota := au.antrianRepository.CheckKuota(ctx, req.Tanggalperiksa, detailKTaripDokter.Iddokter, kuota)
+	checkKuota := au.antrianRepository.CheckKuotaRepository(req.Tanggalperiksa, detailKTaripDokter.Iddokter, kuota)
 
 	if !checkKuota {
 		message := fmt.Sprintf("%s sudah tutup, kuota habis", detailPoli.Pelayanan)
@@ -249,10 +248,10 @@ func (au *antrianUseCase) AmbilAntreanNONBPJS(ctx context.Context, req dto.GetAn
 	// AMBIL DETAIL DEBITUR
 	// debitur, err := uh.UserRepository.GetDebitur(c)
 	// au.UserRepository.GetDebitur(ctx)
-	debitur, _ := au.antrianRepository.GetDebiturByKd(ctx, req.KodeDebitur)
+	debitur, _ := au.antrianRepository.GetDebiturByKdRepository(req.KodeDebitur)
 	// au.antrianRepository.
 
-	result, err := au.antrianRepository.InsertAntreanNONJKN(ctx, req, detailKTaripDokter, kuota, detailPoli, req.Norm, debitur, detaiProfilPasien)
+	result, err := au.antrianRepository.InsertAntreanNONJKNRepository(req, detailKTaripDokter, kuota, detailPoli, req.Norm, debitur, detaiProfilPasien)
 	if err != nil || result.Kodebooking == "" {
 		log.Fatal(err.Error())
 		return response, err
@@ -262,16 +261,16 @@ func (au *antrianUseCase) AmbilAntreanNONBPJS(ctx context.Context, req dto.GetAn
 
 }
 
-func (au *antrianUseCase) AmbilAntrean(ctx context.Context, req dto.GetAntrianRequest, detailPoli antrean.KPelayanan, detaiProfilPasien antrean.Dprofilpasien) (response dto.InsertPasienDTO, err error) {
+func (au *antrianUseCase) AmbilAntreanUsecase(req dto.GetAntrianRequest, detailPoli antrean.KPelayanan, detaiProfilPasien antrean.Dprofilpasien) (response dto.InsertPasienDTO, err error) {
 
 	// validasi nomor antrean hanya boleh diambil satu kali pada tanggal dan poli yang sama
-	alreadyGetAntrean, err := au.antrianRepository.CheckAntrean(ctx, req)
+	alreadyGetAntrean, err := au.antrianRepository.CheckAntreanRepository(req)
 	if err != nil || alreadyGetAntrean > 0 {
 		return response, err
 	}
 
 	// DETAIL KTARIPDOKTER
-	detailKTaripDokter, err := au.antrianRepository.DetailTaripDokterByKodeDokter(ctx, req.Kodedokter)
+	detailKTaripDokter, err := au.antrianRepository.DetailTaripDokterByKodeDokterRepository(req.Kodedokter)
 	if err != nil || detailKTaripDokter.Iddokter == "" {
 		str := strconv.Itoa(req.Kodedokter)
 		message := fmt.Sprintf("Kode dokter %s tidak ditemukan", str)
@@ -321,21 +320,21 @@ func (au *antrianUseCase) AmbilAntrean(ctx context.Context, req dto.GetAntrianRe
 
 	}
 
-	dokterCuti, _ := au.antrianRepository.CheckDokterLibur(ctx, req.Tanggalperiksa, detailKTaripDokter.Iddokter)
+	dokterCuti, _ := au.antrianRepository.CheckDokterLiburRepository(req.Tanggalperiksa, detailKTaripDokter.Iddokter)
 	if dokterCuti.Keterangan != "" {
 		message := fmt.Sprintf("Hari Libur %s ,  dalam rangka %s", dokterCuti.Deskripsi, dokterCuti.CatatanLibur)
 		return response, errors.New(message)
 	}
 
 	// VALIDASI POLI TUTUP ATAU KUOTA HABIS
-	checkKuota := au.antrianRepository.CheckKuota(ctx, req.Tanggalperiksa, detailKTaripDokter.Iddokter, kuota)
+	checkKuota := au.antrianRepository.CheckKuotaRepository(req.Tanggalperiksa, detailKTaripDokter.Iddokter, kuota)
 
 	if !checkKuota {
 		message := fmt.Sprintf("%s sudah tutup, kuota habis", detailPoli.Pelayanan)
 		return response, errors.New(message)
 	}
 
-	result, err := au.antrianRepository.InsertAntreanMjkn(ctx, req, detailKTaripDokter, kuota, detailPoli, req.Norm, detaiProfilPasien)
+	result, err := au.antrianRepository.InsertAntreanMjknRepository(req, detailKTaripDokter, kuota, detailPoli, req.Norm, detaiProfilPasien)
 	if err != nil || result.Kodebooking == "" {
 		log.Fatal(err.Error())
 		return response, err
@@ -345,7 +344,7 @@ func (au *antrianUseCase) AmbilAntrean(ctx context.Context, req dto.GetAntrianRe
 }
 
 // VALIDASI TANGGAL
-func (au *antrianUseCase) ValidasiTanggal(ctx context.Context, req dto.StatusAntrianRequest) (isTrue bool) {
+func (au *antrianUseCase) ValidasiTanggalUsecase(req dto.StatusAntrianRequest) (isTrue bool) {
 	value := "((19|20)\\d\\d)-(0?[1-9]|1[012])-(0?[1-9]|[12][0-9]|3[01])"
 	re := regexp.MustCompile(value)
 
@@ -353,14 +352,14 @@ func (au *antrianUseCase) ValidasiTanggal(ctx context.Context, req dto.StatusAnt
 }
 
 // DATA VALIDATION
-func (au *antrianUseCase) ValidasiDate(ctx context.Context, req string) (isTrue bool) {
+func (au *antrianUseCase) ValidasiDateUsecase(req string) (isTrue bool) {
 	value := "((19|20)\\d\\d)-(0?[1-9]|1[012])-(0?[1-9]|[12][0-9]|3[01])"
 	re := regexp.MustCompile(value)
 	return re.MatchString(req)
 }
 
 // GET INFORMASI JADWAL ANTREAN
-func (au *antrianUseCase) GetJadwalDokter(ctx context.Context, req dto.GetJadwalDokterRequest) (res []dto.JadwalDokterResponse, err error) {
+func (au *antrianUseCase) GetJadwalDokterUsecase(req dto.GetJadwalDokterRequest) (res []dto.JadwalDokterResponse, err error) {
 	// LAKUKAN QUERY JADWAL DOKTER PADA REPOSITORY LAYER
 	date, _ := time.Parse("2006-01-02", req.TanggalPeriksa)
 	hari := strings.ToLower(date.Format("Mon"))
@@ -385,7 +384,7 @@ func (au *antrianUseCase) GetJadwalDokter(ctx context.Context, req dto.GetJadwal
 		jadwalToday = "minggu"
 	}
 
-	jadwal, err := au.antrianRepository.GetJadwalDokter(ctx, req.KodePoli, jadwalToday, hari)
+	jadwal, err := au.antrianRepository.GetJadwalDokterRepository(req.KodePoli, jadwalToday, hari)
 	if err != nil {
 		return res, err
 	}

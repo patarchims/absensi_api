@@ -259,7 +259,7 @@ func (us *userUseCase) ResendKodeOTPUsecase(emailString string, userID string, n
 	return kodeOPT, nil
 }
 
-func (us *userUseCase) ChangePasswordUsecase(userID int, newPassword string, oldPassword string) (err error) {
+func (us *userUseCase) ChangePasswordUsecase(userID string, newPassword string, oldPassword string) (err error) {
 	userDetail, err := us.userRepository.GetUserByIDRepository(userID)
 
 	if err != nil {

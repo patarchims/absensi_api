@@ -89,7 +89,7 @@ func (dh *PelayananHandler) GetAllPoli(c *gin.Context) {
 // @Failure      	201  								{array}  		helper.FailureResponse
 // @Router			/hasil-radiologi					[get]
 func (dh *PelayananHandler) RiwayatHasilRadiologiWithToken(c *gin.Context) {
-	userID := c.MustGet("userID").(int)
+	userID := c.MustGet("userID").(string)
 	user, err := dh.UserRepository.GetUserByIDRepository(userID)
 
 	if err != nil {

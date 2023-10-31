@@ -17,7 +17,7 @@ type ActHandler struct {
 
 func (a *ActHandler) GetLokasiCabang(c *gin.Context) {
 
-	list, err := a.AcctRepository.GetAllCabang(c)
+	list, err := a.AcctRepository.GetAllCabangRepository()
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
