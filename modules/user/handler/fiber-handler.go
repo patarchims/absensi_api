@@ -387,7 +387,7 @@ func (uh *UserHandler) VerifyKodeOtpFiberHandler(c *fiber.Ctx) error {
 
 	userID := helper.GetUserIDByTokenFiber(c)
 	// VERIFIKASI OTP
-	otpUser, errs := uh.UserRepository.OTPVerify(c, payload.KodeOTP, userID)
+	otpUser, errs := uh.UserRepository.OTPVerifyRepository(payload.KodeOTP, userID)
 
 	if errs != nil || len(otpUser.KodeOtp) == 0 {
 		uh.Logging.Info(constant.VerifikasiOTPGagal)

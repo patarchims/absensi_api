@@ -85,7 +85,7 @@ func (uh *UserHandler) CreateNewPasswordByNIK(c *gin.Context) {
 	passwordHash, _ := bcrypt.GenerateFromPassword([]byte(payload.NewPassword), bcrypt.MinCost)
 
 	// UPDATE PASSWORD USER BY NIK
-	errs := uh.UserRepository.UpdatePasswordUserByNIK(c, string(passwordHash), payload.Nik)
+	errs := uh.UserRepository.UpdatePasswordUserByNIKRepository(string(passwordHash), payload.Nik)
 	if errs != nil {
 		message := fmt.Sprintf("Password gagal diubah %s", "")
 		uh.Logging.Info(message)
@@ -425,7 +425,7 @@ func (uh *UserHandler) CreateAccount(c *gin.Context) {
 	// CHECK APAKAH STATUS KARYAWAN, LAKUKAN UPDATE PADA TABLE KARYAWAN
 	if payload.UserStatus == "Karyawan" {
 		// UPDATE AKUN KARYAWAN
-		update, err := uh.UserRepository.UpdateAkunKaryawan(c, *payload)
+		update, err := uh.UserRepository.UpdateAkunKaryawanRepository(*payload)
 
 		if err != nil {
 			uh.Logging.Error(constant.RegistrasiGagal)
@@ -541,38 +541,38 @@ func (uh *UserHandler) CreateAccountUser(c *gin.Context) {
 	c.JSON(http.StatusOK, response)
 }
 
-func (uh *UserHandler) VerifyKodeOtp(c *gin.Context) {
-	payload := new(dto.ReqVerifyOTP)
-	err := c.ShouldBindJSON(&payload)
+// func (uh *UserHandler) VerifyKodeOtp(c *gin.Context) {
+// 	payload := new(dto.ReqVerifyOTP)
+// 	err := c.ShouldBindJSON(&payload)
 
-	if err != nil {
-		errorss := helper.FormatValidationError(err)
-		errorMessage := gin.H{"errors": errorss}
-		uh.Logging.Info(constant.VerifikasiOTPGagal)
-		response := helper.APIResponse(constant.VerifikasiOTPGagal.Error(), http.StatusAccepted, errorMessage)
-		c.JSON(http.StatusAccepted, response)
-		return
-	}
+// 	if err != nil {
+// 		errorss := helper.FormatValidationError(err)
+// 		errorMessage := gin.H{"errors": errorss}
+// 		uh.Logging.Info(constant.VerifikasiOTPGagal)
+// 		response := helper.APIResponse(constant.VerifikasiOTPGagal.Error(), http.StatusAccepted, errorMessage)
+// 		c.JSON(http.StatusAccepted, response)
+// 		return
+// 	}
 
-	userID := helper.GetUserIDByToken(c)
-	// VERIFIKASI OTP
-	otpUser, errs := uh.UserRepository.OTPVerify(c, payload.KodeOTP, userID)
+// 	userID := helper.GetUserIDByToken(c)
+// 	// VERIFIKASI OTP
+// 	otpUser, errs := uh.UserRepository.OTPVerifikasiRepository(payload)
 
-	if errs != nil || len(otpUser.KodeOtp) == 0 {
-		uh.Logging.Info(constant.VerifikasiOTPGagal)
-		response := helper.APIResponseFailure(constant.VerifikasiOTPGagal.Error(), http.StatusCreated)
-		c.JSON(http.StatusCreated, response)
-		return
-	}
+// 	if errs != nil || len(otpUser.KodeOtp) == 0 {
+// 		uh.Logging.Info(constant.VerifikasiOTPGagal)
+// 		response := helper.APIResponseFailure(constant.VerifikasiOTPGagal.Error(), http.StatusCreated)
+// 		c.JSON(http.StatusCreated, response)
+// 		return
+// 	}
 
-	// KIRIMKAN TOKEN
-	token, _ := rest.GenerateUserToken(otpUser.UidOtp)
-	mapperSendOTP := uh.UserMapperImpl.ToTokenResponse(token["token"], token["refresh_token"])
+// 	// KIRIMKAN TOKEN
+// 	token, _ := rest.GenerateUserToken(otpUser.UidOtp)
+// 	mapperSendOTP := uh.UserMapperImpl.ToTokenResponse(token["token"], token["refresh_token"])
 
-	response := helper.APIResponse("Verifikasi kode OTP\nberhasil", http.StatusOK, mapperSendOTP)
-	uh.Logging.Info("Verifikasi kode OTP\nberhasil")
-	c.JSON(http.StatusOK, response)
-}
+// 	response := helper.APIResponse("Verifikasi kode OTP\nberhasil", http.StatusOK, mapperSendOTP)
+// 	uh.Logging.Info("Verifikasi kode OTP\nberhasil")
+// 	c.JSON(http.StatusOK, response)
+// }
 
 func (uh *UserHandler) ResendKodeOTP(c *gin.Context) {
 	userID := c.MustGet("userID")
@@ -714,7 +714,7 @@ func (uh *UserHandler) SendOTP(c *gin.Context) {
 				return
 			} else {
 
-				isAvailable := uh.UserRepository.FindKarywanByEmail(payload.Email)
+				isAvailable := uh.UserRepository.FindKarywanByEmailRepository(payload.Email)
 				if isAvailable {
 					msg := "Email tersebut sudah terdaftar"
 					uh.Logging.Error(msg)
@@ -757,7 +757,7 @@ func (uh *UserHandler) SendOTP(c *gin.Context) {
 				c.JSON(http.StatusOK, response)
 				return
 			} else {
-				isAvailable := uh.UserRepository.FindKarywanByNoHP(newHP)
+				isAvailable := uh.UserRepository.FindKarywanByNoHPRepository(newHP)
 				fmt.Println("CEK KARYAWAB BY NO HP")
 				fmt.Println(isAvailable)
 				if isAvailable {
@@ -805,7 +805,7 @@ func (uh *UserHandler) SendOTP(c *gin.Context) {
 				c.JSON(http.StatusOK, response)
 				return
 			} else {
-				isAvailable := uh.UserRepository.FindKarywanByEmail(payload.Email)
+				isAvailable := uh.UserRepository.FindKarywanByEmailRepository(payload.Email)
 				if isAvailable {
 					response := helper.APIResponseFailure(constant.EmailTersebutSudahTerdaftar.Error(), http.StatusCreated)
 					uh.Logging.Info(constant.EmailTersebutSudahTerdaftar)
@@ -848,7 +848,7 @@ func (uh *UserHandler) SendOTP(c *gin.Context) {
 				c.JSON(http.StatusOK, response)
 				return
 			} else {
-				isAvailable := uh.UserRepository.FindKarywanByNoHP(newHP)
+				isAvailable := uh.UserRepository.FindKarywanByNoHPRepository(newHP)
 				fmt.Println("CEK KARYAWAB BY NO HP")
 				fmt.Println(isAvailable)
 				if isAvailable {
@@ -897,7 +897,7 @@ func (uh *UserHandler) SendOTP(c *gin.Context) {
 				return
 			} else {
 
-				isAvailable := uh.UserRepository.FindPasienByEmail(payload.Email)
+				isAvailable := uh.UserRepository.FindPasienByEmailRepository(payload.Email)
 				if isAvailable {
 					response := helper.APIResponseFailure(constant.EmailTersebutSudahTerdaftar.Error(), http.StatusCreated)
 					c.JSON(http.StatusCreated, response)
@@ -940,7 +940,7 @@ func (uh *UserHandler) SendOTP(c *gin.Context) {
 				c.JSON(http.StatusOK, response)
 				return
 			} else {
-				isAvailable := uh.UserRepository.FindPasienByNoHP(newHP)
+				isAvailable := uh.UserRepository.FindPasienByNoHPRepository(newHP)
 				if isAvailable {
 					response := helper.APIResponseFailure(constant.NomorHPSudahTerdaftar.Error(), http.StatusCreated)
 					uh.Logging.Info(constant.NomorHPSudahTerdaftar.Error())

@@ -43,7 +43,7 @@ func (ur *userRepository) GetUserByIDRepository(userID string) (res user.Users, 
 	result := ur.DB.Raw(query, userID).Scan(&res)
 
 	if result.Error != nil {
-		message := fmt.Sprintf("Error %s, Data tidak ditemukan", err.Error())
+		message := fmt.Sprintf("Error %s, Data tidak ditemukan", result.Error)
 		return res, errors.New(message)
 	}
 
@@ -56,7 +56,7 @@ func (ur *userRepository) GetByUserRepository(userName string) (user user.ApiUse
 	result := ur.DB.Raw(query, userName).Scan(&user)
 
 	if result.Error != nil {
-		message := fmt.Sprintf("Error %s, Data tidak ditemukan", err.Error())
+		message := fmt.Sprintf("Error %s, Data tidak ditemukan", result.Error)
 		return user, errors.New(message)
 	}
 
@@ -69,7 +69,7 @@ func (ur *userRepository) IntansiUserRepository() (res user.InstansiModel, err e
 	result := ur.DB.Raw(query).Scan(&res)
 
 	if result.Error != nil {
-		message := fmt.Sprintf("Error %s, Data tidak ditemukan", err.Error())
+		message := fmt.Sprintf("Error %s, Data tidak ditemukan", result.Error)
 		return res, errors.New(message)
 	}
 
@@ -83,8 +83,8 @@ func (ur *userRepository) GetShiftRepository(userID string) (res user.ShiftModel
 	result := ur.DB.Raw(query, userID, currentTime.Month(), currentTime.Year()).Scan(&res)
 
 	if result.Error != nil {
-		log.Fatal(err.Error())
-		message := fmt.Sprintf("Error %s, Data tidak ditemukan", err.Error())
+		log.Fatal(result.Error)
+		message := fmt.Sprintf("Error %s, Data tidak ditemukan", result.Error)
 		return res, errors.New(message)
 	}
 
@@ -98,8 +98,8 @@ func (ur *userRepository) GetShiftByNIKRepository(nikStr string) (res user.Shift
 	result := ur.DB.Raw(query, nikStr, currentTime.Month(), currentTime.Year()).Scan(&res)
 
 	if result.Error != nil {
-		log.Fatal(err.Error())
-		message := fmt.Sprintf("Error %s, Data tidak ditemukan", err.Error())
+		log.Fatal(result.Error)
+		message := fmt.Sprintf("Error %s, Data tidak ditemukan", result.Error)
 		return res, errors.New(message)
 	}
 
@@ -111,7 +111,7 @@ func (ur *userRepository) CheckAbsenKeluarRepository(userID string, req dto.Requ
 	result := ur.DB.Raw(query, req.Tanggal, userID).Scan(&res)
 
 	if result.Error != nil {
-		log.Fatal(err.Error())
+		log.Fatal(result.Error)
 		message := fmt.Sprintf("Error %s, Data tidak ditemukan", result.Error)
 		return res, errors.New(message)
 	}
@@ -140,7 +140,7 @@ func (ur *userRepository) GetAbsenByDateRepository(date string) (res user.Absens
 	return res, nil
 }
 
-func (ur *userRepository) InsertAbsenMasukRepository(userID int, req dto.RequestAbsenMasuk) (res user.Absensi, err error) {
+func (ur *userRepository) InsertAbsenMasukRepository(userID string, req dto.RequestAbsenMasuk) (res user.Absensi, err error) {
 	absenMasuk := user.Absensi{IdUser: userID, JamMasuk: req.JamMasuk, Shift: req.Shift, Tanggal: req.Tanggal}
 	result := ur.DB.Create(&absenMasuk)
 
@@ -662,7 +662,7 @@ func (ur *userRepository) CreateOPTRepository(req dto.RequestRegiterUser, userSt
 
 	// JIKA EMAIL DAN NO HP TIDAK DI ISI
 	if len(req.Email) == 0 && len(req.Nohp) == 0 {
-		message := fmt.Sprintf("Error %s, Tidak dapat mengirimkan kode OTP", err.Error())
+		message := fmt.Sprintf("Error %s, Tidak dapat mengirimkan kode OTP", req.Email)
 		return data, errors.New(message)
 	}
 
@@ -720,7 +720,7 @@ func (ur *userRepository) UpdatePasienByNikRepository(strNIK string, req dto.Req
 	})
 
 	if result.Error != nil {
-		message := fmt.Sprintf("Error %s, data user gagal diubah", err.Error())
+		message := fmt.Sprintf("Error %s, data user gagal diubah", result.Error)
 		return res, errors.New(message)
 	} else {
 		ur.DB.Where("nik = ?", strNIK).First(&res)

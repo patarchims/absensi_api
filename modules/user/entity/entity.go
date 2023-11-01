@@ -3,7 +3,6 @@ package entity
 import (
 	"absensi_api/modules/user"
 	"absensi_api/modules/user/dto"
-	"context"
 )
 
 // UserUseCase
@@ -27,18 +26,17 @@ type UserUseCase interface {
 type UserRepository interface {
 	// SEARCH USER PADA TABLE vicore_absensi.user
 	SearchUserByNikRepository(nik string) (res user.UserModel, err error)
-	SearchUserByIDRepository(userID string) (res user.UserModel, err error)
-	OTPVerify(ctx context.Context, kodeOTP string, idOTP string) (res user.OTPUser, err error)
-	UpdateKodeLokasiKemployRepository(nik string, kodeLokasi string) (res user.KemployModel, err error)
-
+	SearchUserKemployRepository(nik string) (res user.KemployModel, err error)
 	AbsensiKeluarRepository(userID string, jamKeluar string, tanggal string) (res user.AbsesiModel, err error)
-	TakeAbsensiUser(ctx context.Context, userID string, tanggal string) (res user.AbsesiModel, err error)
+	SearchUserByIDRepository(userID string) (res user.UserModel, err error)
+	OTPVerifyRepository(kodeOTP string, idOTP string) (res user.OTPUser, err error)
+	UpdateKodeLokasiKemployRepository(nik string, kodeLokasi string) (res user.KemployModel, err error)
+	TakeAbsensiUserRepository(userID string, tanggal string) (res user.AbsesiModel, err error)
 
-	SearhUserByNIKRepository(nik string) (res user.UserModel, err error)
+	// SearhUserByNIKRepository(nik string) (res user.UserModel, err error)
 	GetAbsensiByDateRepository(tanggal string, userID string) (res user.AbsesiModel, err error)
 	InserAbsensiMasukRepository(userID string, jamMasuk string, tanggal string) (res user.AbsesiModel, err error)
-	// Search user hrd pada kemploy
-	SearchUserKemployRepository(nik string) (res user.KemployModel, err error)
+	// // Search user hrd pada kemploy
 	SaveOPTRepository(email string, kodeOPT string, nikUser string) (opt user.OTPUser, err error)
 	FindOTPByIDRepository(idOTP string) (res user.OTPUser, err error)
 	InsertDataUserRepository(data user.UserModel) (res user.UserModel, err error)
@@ -47,7 +45,7 @@ type UserRepository interface {
 	GetUserByIDRepository(userID string) (res user.Users, err error)
 	UpdatePasswordUserRepository(newPassword string, userDetail user.Users) (err error)
 	SendOtpToEmailRepository(strNIK string, strEmail string) (res user.KodeOtp, err error)
-	UpdatePasswordUserByNIK(ctx context.Context, newPassword string, nik string) (err error)
+	UpdatePasswordUserByNIKRepository(newPassword string, nik string) (err error)
 	RiwayatAbsenWithLimitRepository(userID string) (res []user.Absensi, err error)
 
 	SaveDeviceUserRepository(req dto.RequesLoginWithDevices, idUser string) (res user.ProfilePasien, err error)
@@ -83,7 +81,7 @@ type UserRepository interface {
 	RegisterPasienRepository(req dto.RequestRegiterUser, norm string) (res user.Users, err error)
 
 	// CREATE AKUN
-	UpdateAkunKaryawan(ctx context.Context, req dto.RequestCreateAccount) (res user.Kemploye, err error)
+	UpdateAkunKaryawanRepository(req dto.RequestCreateAccount) (res user.Kemploye, err error)
 	UpdateAkunPasienRepository(req dto.RequestCreateAccount) (res user.ProfilePasien, err error)
 	UpdatePhotoKaryawanRepository(filePath string, user user.Users) (res user.Kemploye, err error)
 	UpdatePhotoPasienRepository(filePath string, user user.Users) (res user.ProfilePasien, err error)
@@ -92,14 +90,14 @@ type UserRepository interface {
 	SaveAlamatUserRepository(req dto.RequestAlamatUser, nikUser string) (err error)
 	DeleteAlamatUserRepository(req dto.RequestDeleteAlamat) (err error)
 
-	// FINDE USER
-	FindKarywanByEmail(email string) (isVailable bool)
-	FindKarywanByNoHP(noHP string) (isVailable bool)
-	FindPasienByEmail(email string) (isVailable bool)
-	FindPasienByNoHP(noHP string) (isVailable bool)
+	// FIND USER
+	FindKarywanByEmailRepository(email string) (isVailable bool)
+	FindKarywanByNoHPRepository(noHP string) (isVailable bool)
+	FindPasienByEmailRepository(email string) (isVailable bool)
+	FindPasienByNoHPRepository(noHP string) (isVailable bool)
 
-	// === >
-	RiwayatAbsenRepositoryFiber(userID string, req dto.RequestHistoryAbsensiV2) (res []user.Absensi, err error)
+	// // === >
+	// RiwayatAbsenRepositoryFiber(userID string, req dto.RequestHistoryAbsensiV2) (res []user.Absensi, err error)
 }
 
 // Mapper

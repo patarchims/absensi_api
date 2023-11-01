@@ -158,7 +158,7 @@ type (
 	}
 
 	Absensi struct {
-		IdUser    int    `json:"id_user" bson:"id_user"`
+		IdUser    string `json:"id_user" bson:"id_user"`
 		JamMasuk  string `json:"jam_masuk" bson:"jam_masuk"`
 		JamKeluar string `json:"jam_keluar" bson:"jam_keluar"`
 		Shift     string `json:"shift" bson:"shift"`
