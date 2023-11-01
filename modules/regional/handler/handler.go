@@ -24,7 +24,7 @@ type RegionalHandler struct {
 // @Router			/kelurahan-kec/{namaKecamatan}	[get]
 func (dh *RegionalHandler) GetKelurahanByKec(c *gin.Context) {
 	namaKec := c.Param("namaKec")
-	list, err := dh.RegionalRepo.GetKelurahanByKec(c, namaKec)
+	list, err := dh.RegionalRepo.GetKelurahanByKecRepository(namaKec)
 	if err != nil {
 		dh.Logging.Error(err.Error())
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
@@ -54,7 +54,7 @@ func (dh *RegionalHandler) GetKelurahanByKec(c *gin.Context) {
 // @Router			/kecamatan-kab/{namaKab}	[get]
 func (dh *RegionalHandler) GetKabAndKec(c *gin.Context) {
 	namaKab := c.Param("namaKab")
-	list, err := dh.RegionalRepo.GetKabAndKec(c, namaKab)
+	list, err := dh.RegionalRepo.GetKabAndKecRepository(namaKab)
 	if err != nil {
 		dh.Logging.Error(err.Error())
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
@@ -137,7 +137,7 @@ func (dh *RegionalHandler) GetAllProvinsi(c *gin.Context) {
 
 func (dh *RegionalHandler) GetKabupaten(c *gin.Context) {
 	idProv := c.Param("idProv")
-	list, err := dh.RegionalRepo.GetAllKabupatenByProv(c, idProv)
+	list, err := dh.RegionalRepo.GetAllKabupatenByProvRepository(idProv)
 	if err != nil {
 		dh.Logging.Error(err.Error())
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
@@ -159,7 +159,7 @@ func (dh *RegionalHandler) GetKabupaten(c *gin.Context) {
 
 func (dh *RegionalHandler) GetKecamatan(c *gin.Context) {
 	idKab := c.Param("idKab")
-	list, err := dh.RegionalRepo.GetAllKecamatanByKab(c, idKab)
+	list, err := dh.RegionalRepo.GetAllKecamatanByKabRepository(idKab)
 
 	if err != nil {
 		dh.Logging.Error(err.Error())
@@ -182,7 +182,7 @@ func (dh *RegionalHandler) GetKecamatan(c *gin.Context) {
 }
 func (dh *RegionalHandler) GetKelurahan(c *gin.Context) {
 	idKec := c.Param("idKec")
-	list, err := dh.RegionalRepo.GetAllKelurahanByKec(c, idKec)
+	list, err := dh.RegionalRepo.GetAllKelurahanByKecRepository(idKec)
 
 	if err != nil {
 		dh.Logging.Error(err.Error())

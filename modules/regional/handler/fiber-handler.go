@@ -52,7 +52,7 @@ func (dh *RegionalHandler) GetProvAndKabFiberHandler(c *fiber.Ctx) error {
 
 func (dh *RegionalHandler) GetKabAndKecFiberHandler(c *fiber.Ctx) error {
 	namaKab := c.Params("namaKab")
-	list, err := dh.RegionalRepo.GetKabAndKec(c, namaKab)
+	list, err := dh.RegionalRepo.GetKabAndKecRepository(namaKab)
 	if err != nil {
 		dh.Logging.Error(err.Error())
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
@@ -72,7 +72,7 @@ func (dh *RegionalHandler) GetKabAndKecFiberHandler(c *fiber.Ctx) error {
 
 func (dh *RegionalHandler) GetKelurahanByKecFiberHandler(c *fiber.Ctx) error {
 	namaKec := c.Params("namaKec")
-	list, err := dh.RegionalRepo.GetKelurahanByKec(c, namaKec)
+	list, err := dh.RegionalRepo.GetKelurahanByKecRepository(namaKec)
 	if err != nil {
 		dh.Logging.Error(err.Error())
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
