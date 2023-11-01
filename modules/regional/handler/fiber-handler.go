@@ -30,22 +30,21 @@ func (dh *RegionalHandler) GetAllProvinsiFiberHandler(c *fiber.Ctx) error {
 
 func (dh *RegionalHandler) GetProvAndKabFiberHandler(c *fiber.Ctx) error {
 	namaProv := c.Params("namaProv")
-	list, err := dh.RegionalRepo.GetProvAndKabRepository(namaProv)
+	list, errs := dh.RegionalRepo.GetProvAndKabRepository(namaProv)
 
-	if err != nil {
-		dh.Logging.Error(err.Error())
-		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+	if errs != nil {
+		dh.Logging.Error(errs.Error())
+		response := helper.APIResponseFailure(errs.Error(), http.StatusCreated)
 		return c.Status(fiber.StatusCreated).JSON(response)
-
 	}
 
 	if len(list) == 0 {
 		dh.Logging.Info("Data kosong")
 		response := helper.APIResponseFailure("Data kosong", http.StatusAccepted)
-		c.Status(fiber.StatusCreated).JSON(response)
+		return c.Status(fiber.StatusAccepted).JSON(response)
 	}
 
-	response := helper.APIResponse("Ok", http.StatusOK, list)
+	response := helper.APIResponse("OK", http.StatusOK, list)
 	dh.Logging.Info(response)
 	return c.Status(fiber.StatusOK).JSON(response)
 }

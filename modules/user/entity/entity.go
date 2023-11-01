@@ -88,6 +88,7 @@ type UserRepository interface {
 	AlamatUserRepository(nik string) (res []user.AlamatUser, err error)
 	GetAlamatRepository(idAlamat int) (res user.AlamatUser, err error)
 	SaveAlamatUserRepository(req dto.RequestAlamatUser, nikUser string) (err error)
+	SaveAlamatUserRepositoryV2(req dto.RequestAlamatUserV2, nikUser string) (err error)
 	DeleteAlamatUserRepository(req dto.RequestDeleteAlamat) (err error)
 
 	// FIND USER
@@ -98,6 +99,9 @@ type UserRepository interface {
 
 	// // === >
 	// RiwayatAbsenRepositoryFiber(userID string, req dto.RequestHistoryAbsensiV2) (res []user.Absensi, err error)
+	CreateOPTRepositoryV2(req dto.RequestRegiterUserV2, userStatus string) (res user.KodeOtp, err error)
+	RegisterKaryawanRepositoryV2(req dto.RequestRegiterUserV2) (res user.Users, err error)
+	RegisterPasienRepositoryV2(req dto.RequestRegiterUserV2, norm string) (res user.Users, err error)
 }
 
 // Mapper

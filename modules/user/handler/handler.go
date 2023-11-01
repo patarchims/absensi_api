@@ -990,6 +990,7 @@ func (uh *UserHandler) Register(c *gin.Context) {
 
 	if err != nil {
 		response := helper.APIResponseFailure("Isian tidak lengkap", http.StatusCreated)
+		uh.Logging.Info(response)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
@@ -997,9 +998,18 @@ func (uh *UserHandler) Register(c *gin.Context) {
 	// DI MOBILE APP, MELAKUKAN VALIDASI APAKAH NIK VALID KE SERVER BPJS
 
 	// CEK APAKAH NIK TERSEBUT SUDAH ADA DI TABLE USER
-	userDetail, _ := uh.UserRepository.CariUserByNIKRepository(payload.Nik)
+	userDetail, errs := uh.UserRepository.CariUserByNIKRepository(payload.Nik)
+
+	if errs != nil {
+		response := helper.APIResponseFailure(errs.Error(), http.StatusCreated)
+		uh.Logging.Info(response)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
+
 	if userDetail.Nik != "" || len(userDetail.Nik) > 0 {
 		response := helper.APIResponseFailure("Data Anda sebelumnya sudah terdaftar sebagai pengguna Mobile RS Fatima Ketapang. Silahkan login", http.StatusCreated)
+		uh.Logging.Info(response)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
@@ -1014,6 +1024,7 @@ func (uh *UserHandler) Register(c *gin.Context) {
 
 	if len(cekKaryawan.Ktp) == 0 && len(cekPasien.Nik) == 0 {
 		response := helper.APIResponseFailure("Silahkan datang kerumah sakit untuk membuat nomor rekam medik", http.StatusCreated)
+		uh.Logging.Info(response)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
@@ -1021,11 +1032,11 @@ func (uh *UserHandler) Register(c *gin.Context) {
 	// JIKA NIK ADA DI EMPLOYE DAN DRPROFILE PASIEN, STATUS KARYAWAN
 	if len(cekKaryawan.Ktp) > 0 && len(cekPasien.Nik) > 0 {
 		// SIMPAN USER SEBAGAI STATUS KARYAWAN
-		// REGISTER USER SEBAGAI KARYAWAN,
-		// KIRIMKAN OTP
+		// REGISTER USER SEBAGAI KARYAWAN,  KIRIMKAN OTP
 		topRes, _ := uh.UserRepository.CreateOPTRepository(*payload, "Karyawan")
 		message := fmt.Sprintf("Kode OPT berhasil dikirimkan %s", "")
 		response := helper.APIResponse(message, http.StatusOK, topRes)
+		uh.Logging.Info(response)
 		c.JSON(http.StatusOK, response)
 		return
 	}
@@ -1034,6 +1045,7 @@ func (uh *UserHandler) Register(c *gin.Context) {
 		// SIMPAN USER SEBAGAI STATUS KARYAWAN
 		karyawan, _ := uh.UserRepository.RegisterKaryawanRepository(*payload)
 		response := helper.APIResponse("Registrasi berhasil", http.StatusOK, karyawan)
+		uh.Logging.Info(response)
 		c.JSON(http.StatusOK, response)
 		return
 	}
@@ -1043,11 +1055,13 @@ func (uh *UserHandler) Register(c *gin.Context) {
 		// SIMPAN USER SEBAGAI STATUS PASIEN
 		pasien, _ := uh.UserRepository.RegisterPasienRepository(*payload, cekPasien.Id)
 		response := helper.APIResponse("Registrasi berhasil", http.StatusOK, pasien)
+		uh.Logging.Info(response)
 		c.JSON(http.StatusOK, response)
 		return
 	}
 
 	response := helper.APIResponseFailure("Silahkan datang kerumah sakit untuk membuat nomor rekam medik", http.StatusCreated)
+	uh.Logging.Info(response)
 	c.JSON(http.StatusCreated, response)
 
 }
@@ -1228,7 +1242,6 @@ func (uh *UserHandler) Alamat(c *gin.Context) {
 	response := helper.APIResponse("Ok", http.StatusOK, m)
 	uh.Logging.Info("OK")
 	c.JSON(http.StatusOK, response)
-
 }
 
 // UPDATE PROFILE

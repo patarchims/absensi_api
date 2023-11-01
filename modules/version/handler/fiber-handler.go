@@ -9,7 +9,7 @@ import (
 
 func (uh *VersionHandler) GetVersionFiberHandler(c *fiber.Ctx) error {
 
-	value, err := uh.VersionRepo.GetVersionRepository()
+	value, err := uh.VersionRepo.VersionAppRespository()
 
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)

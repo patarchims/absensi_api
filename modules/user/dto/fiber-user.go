@@ -42,4 +42,21 @@ type (
 		NamaDevice      string `json:"nama_device"  validate:"omitempty" bson:"nama_device, omitempty"`
 		TokenDevice     string `json:"token_device"  validate:"omitempty" bson:"token_device, omitempty"`
 	}
+
+	RequestRegiterUserV2 struct {
+		Nik   string `json:"nik"  validate:"required" bson:"nik"`
+		Nohp  string `json:"noHP"  validate:"omitempty" bson:"noHP, omitempty"`
+		Email string `json:"email"  validate:"omitempty,email" bson:"email"`
+	}
+
+	ReqSaveAreaAbsensiV2 struct {
+		KodeLokasi string `json:"kode_lokasi"  validate:"required"`
+	}
+
+	RequestAlamatUserV2 struct {
+		Alamat     string  `json:"alamat"  validate:"required" bson:"alamat"`
+		Keterangan string  `json:"keterangan"  validate:"required" bson:"keterangan"`
+		Latt       float64 `json:"lat"  validate:"required" bson:"lat"`
+		Long       float64 `json:"long"  validate:"required" bson:"long"`
+	}
 )

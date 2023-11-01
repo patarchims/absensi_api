@@ -28,7 +28,7 @@ type PelayananHandler struct {
 // @Failure      	500  		{array}  	helper.FailureResponse
 // @Router			/pelayanan-book		[get]
 func (dh *PelayananHandler) GetPelayananAllowBook(c *gin.Context) {
-	listPoli, err := dh.PelayananRepo.GetPelayananByAllow(c)
+	listPoli, err := dh.PelayananRepo.GetPelayananByAllowRepository()
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -57,7 +57,7 @@ func (dh *PelayananHandler) GetPelayananAllowBook(c *gin.Context) {
 // @Router			/pelayanan		[get]
 func (dh *PelayananHandler) GetAllPoli(c *gin.Context) {
 
-	listPoli, err := dh.PelayananRepo.GetAllPoli(c)
+	listPoli, err := dh.PelayananRepo.GetAllPoliRepository()
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -98,7 +98,7 @@ func (dh *PelayananHandler) RiwayatHasilRadiologiWithToken(c *gin.Context) {
 		return
 	}
 
-	listRadio, err := dh.PelayananRepo.GetHasilRadiologiByID(user.Norm, c)
+	listRadio, err := dh.PelayananRepo.GetHasilRadiologiByIDRepository(user.Norm)
 
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
@@ -140,7 +140,7 @@ func (dh *PelayananHandler) RiwayatHasilRadiologiWithNorm(c *gin.Context) {
 	}
 
 	m := map[string]any{}
-	listRadio, err := dh.PelayananRepo.GetHasilRadiologiByID(payload.Norm, c)
+	listRadio, err := dh.PelayananRepo.GetHasilRadiologiByIDRepository(payload.Norm)
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -179,7 +179,7 @@ func (dh *PelayananHandler) RiwayatBilling(c *gin.Context) {
 	}
 
 	m := map[string]any{}
-	list, errs := dh.PelayananRepo.GetHistoryBilling(c, payload.Norm)
+	list, errs := dh.PelayananRepo.GetHistoryBillingRepository(payload.Norm)
 
 	if errs != nil {
 		response := helper.APIResponseFailure(errs.Error(), http.StatusCreated)
@@ -211,7 +211,7 @@ func (dh *PelayananHandler) HistoryBilling(c *gin.Context) {
 	}
 
 	m := map[string]any{}
-	list, errs := dh.PelayananRepo.GetHistory(c, payload.Norm)
+	list, errs := dh.PelayananRepo.GetHistoryRepository(payload.Norm)
 
 	if errs != nil {
 		response := helper.APIResponseFailure(errs.Error(), http.StatusCreated)
@@ -246,7 +246,7 @@ func (dh *PelayananHandler) RiwayatBillingPasien(c *gin.Context) {
 	}
 
 	m := map[string]any{}
-	list, err := dh.PelayananRepo.GetRiwayatBilling(payload.Norm, c)
+	list, err := dh.PelayananRepo.GetRiwayatBillingRepository(payload.Norm)
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -286,7 +286,7 @@ func (dh *PelayananHandler) RiwayatPelayananPasien(c *gin.Context) {
 	}
 
 	m := map[string]any{}
-	list, err := dh.PelayananRepo.GetRiwayatPelayananDRegister(payload.Norm, c)
+	list, err := dh.PelayananRepo.GetRiwayatPelayananDRegisterRepository(payload.Norm)
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
@@ -328,7 +328,7 @@ func (dh *PelayananHandler) RiwayatHasilLabByID(c *gin.Context) {
 	}
 
 	m := map[string]any{}
-	list, err := dh.PelayananRepo.GetPenLabByID(payload.Norm, c)
+	list, err := dh.PelayananRepo.GetPenLabByIDRepository(payload.Norm)
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)

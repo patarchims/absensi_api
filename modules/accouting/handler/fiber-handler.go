@@ -10,6 +10,7 @@ import (
 func (a *ActHandler) GetLokasiCabangFiberHandler(c *fiber.Ctx) error {
 
 	list, err := a.AcctRepository.GetAllCabangRepository()
+
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		return c.Status(fiber.StatusCreated).JSON(response)

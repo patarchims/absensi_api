@@ -394,7 +394,6 @@ func (ur *userRepository) SaveAlamatUserRepository(req dto.RequestAlamatUser, ni
 	} else {
 		return result.Error
 	}
-
 }
 
 func (ur *userRepository) AlamatUserRepository(nik string) (res []user.AlamatUser, err error) {
@@ -468,7 +467,7 @@ func (ur *userRepository) SearchEmployeRepository(nikStr string) (res user.Kempl
 }
 
 func (ur *userRepository) SearchPasienRepository(nikStr string) (res user.ProfilePasien, err error) {
-	query := "SELECT * FROM  vicore_his.dprofilpasien  WHERE nik = ?"
+	query := "SELECT id,nik, nama, agama, jeniskelamin, email, hp FROM  vicore_his.dprofilpasien  WHERE nik = ?"
 	result := ur.DB.Raw(query, nikStr).Scan(&res)
 
 	if result.Error != nil {
@@ -655,6 +654,45 @@ func (ur *userRepository) SendOtpToEmailRepository(strNIK string, strEmail strin
 }
 
 func (ur *userRepository) CreateOPTRepository(req dto.RequestRegiterUser, userStatus string) (res user.KodeOtp, err error) {
+	exp := time.Now().Add(time.Minute + 5).Unix()
+	otpKode := strconv.Itoa(int(exp))
+	otpStr := otpKode[6:10]
+	data := user.KodeOtp{Nik: req.Nik, KodeOtp: otpStr, Exp: int(exp)}
+
+	// JIKA EMAIL DAN NO HP TIDAK DI ISI
+	if len(req.Email) == 0 && len(req.Nohp) == 0 {
+		message := fmt.Sprintf("Error %s, Tidak dapat mengirimkan kode OTP", req.Email)
+		return data, errors.New(message)
+	}
+
+	// SEBELUM MENGIRIM OTP, PASTIKAN NOMOR HP ATAU EMAIL UNIQ DI DATABASE
+
+	// JIKA EMAIL DI ISI => KIRIM OPT KE EMAIL
+	if len(req.Email) > 0 {
+		helper.SendMail(req.Email, req.Email, otpStr)
+		result := ur.DB.Create(&data)
+
+		if result.RowsAffected > 0 {
+			return data, nil
+		}
+
+	}
+
+	// JIKA PHONE NUMBER  DI ISI => KIRIM OPT KE PHONE NUMBER
+	if len(req.Nohp) > 0 {
+		// SEND TO PHONE NUMBER
+		// KIRIMKAN NOMOR OPT KE WHASTAPP
+		helper.SendMessageWA(req.Nohp, otpStr)
+		result := ur.DB.Create(&data)
+		if result.RowsAffected > 0 {
+			return data, nil
+		}
+	}
+
+	return data, nil
+}
+
+func (ur *userRepository) CreateOPTRepositoryV2(req dto.RequestRegiterUserV2, userStatus string) (res user.KodeOtp, err error) {
 	exp := time.Now().Add(time.Minute + 5).Unix()
 	otpKode := strconv.Itoa(int(exp))
 	otpStr := otpKode[6:10]

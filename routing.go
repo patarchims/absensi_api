@@ -10,9 +10,10 @@ import (
 	"github.com/gin-contrib/cors"
 	"github.com/gin-contrib/static"
 	"github.com/gin-gonic/gin"
+	"github.com/sirupsen/logrus"
 )
 
-func (s *Service) RoutingAndListen() {
+func (s *Service) RoutingAndListen(Logging *logrus.Logger) {
 
 	router := gin.Default()
 
