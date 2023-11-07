@@ -138,6 +138,7 @@ func (us *userUseCase) SaveAreaAbsensiUsecase(userID string, kodeLokasi string) 
 func (us *userUseCase) VerifikasiDataUsecase(nik string, email string) (res user.OTPUser, err error) {
 	// CEK APAKAH USER SUDAH ADA DI APLIKASI MOBILE ?
 	userDetail, errs := us.userRepository.SearchUserByNikRepository(nik)
+
 	if userDetail.Nik != "" || len(userDetail.Nik) > 0 || errs != nil {
 		message := fmt.Sprintf("Data Anda sebelumnya sudah terdaftar sebagai pengguna Mobile %s. Silahkan login", os.Getenv("CONFIG_NAME_APP"))
 		return res, errors.New(message)
@@ -145,8 +146,9 @@ func (us *userUseCase) VerifikasiDataUsecase(nik string, email string) (res user
 
 	// CEK USER APAKAH ADA DI KEMPLOY
 	userKemploy, err := us.userRepository.SearchUserKemployRepository(nik)
+
 	if err != nil || userKemploy.Ktp == "" || len(userDetail.Nik) > 0 {
-		message := fmt.Sprintf("Nik tidak terdaftar pada Sistem ", os.Getenv("CONFIG_NAME_APP"))
+		message := fmt.Sprintf("Nik tidak terdaftar pada Sistem %s", os.Getenv("CONFIG_NAME_APP"))
 		return res, errors.New(message)
 	}
 
@@ -157,7 +159,7 @@ func (us *userUseCase) VerifikasiDataUsecase(nik string, email string) (res user
 	otpKode := strconv.Itoa(int(exp))
 	otpStr := otpKode[6:10]
 
-	userOPT, err := us.userRepository.SaveOPTRepository(email, otpStr, userKemploy.Ktp)
+	userOPT, _ := us.userRepository.SaveOPTRepository(email, otpStr, userKemploy.Ktp)
 
 	helper.SendMail(email, email, otpStr)
 
@@ -207,18 +209,19 @@ func (us *userUseCase) UserSersionUsecase(userID string) (res user.KemployModel,
 }
 
 func (us *userUseCase) SignInNiWithDeviceUserUsecase(nik string, password string, tokenDevice string) (res user.KemployModel, err error) {
-	// VALIDASI BY NIK JIKA NIK TIDAK DITEMUKAN DI TABLE USER,
+	// VALIDASI BY NIK JIKA NIK // TIDAK DITEMUKAN DI TABLE USER,
 	// User dengan nik tersebut belum terdaftar.
 	chekUser, err := us.userRepository.SearchUserByNikRepository(nik)
 
 	if err != nil || chekUser.Nik == "" {
-		message := fmt.Sprintf("User dengan nik %s, belum terdaftar, nik")
+		message := fmt.Sprintf("User dengan nik %s, belum terdaftar", nik)
 		return res, errors.New(message)
 	}
 
 	// VALIDASI PASSWORD
 	// VERIFIKASI HASH PASSWORD
 	err = bcrypt.CompareHashAndPassword([]byte(chekUser.Password), []byte(password))
+
 	if err != nil {
 		message := fmt.Sprintf("Password tidak sesuai %s", "")
 		return res, errors.New(message)

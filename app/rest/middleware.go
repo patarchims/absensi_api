@@ -12,6 +12,7 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	jwtMiddleware "github.com/gofiber/jwt/v2"
+	"github.com/sirupsen/logrus"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
@@ -307,12 +308,24 @@ func GenerateUserToken(idUser string) (map[string]string, error) {
 	}, nil
 }
 
+func jwtError(c *fiber.Ctx, err error) error {
+	// Return status 401 and failed authentication error.
+	if err.Error() == "Missing or malformed JWT" {
+		response := helper.APIResponseFailure("Token Failed", http.StatusCreated)
+		return c.Status(fiber.StatusCreated).JSON(response)
+	}
+
+	// Return status 401 and failed authentication error.
+	fmt.Println("Token Invalid")
+	return c.Status(fiber.StatusCreated).JSON(helper.APIResponseFailure("Token invalid", http.StatusCreated))
+}
+
 func jwtSuccess(c *fiber.Ctx) error {
 	authHeader := c.Get("Authorization")
 
 	if !strings.Contains(authHeader, "Bearer") {
 		response := helper.APIResponseFailure("Unauthorized", http.StatusUnauthorized)
-		return c.JSON(response)
+		return c.Status(fiber.StatusUnauthorized).JSON(response)
 	}
 
 	tokenString := ""
@@ -328,7 +341,7 @@ func jwtSuccess(c *fiber.Ctx) error {
 
 	if err != nil {
 		response := helper.APIResponseFailure("Token Expired", http.StatusCreated)
-		return c.JSON(response)
+		return c.Status(fiber.StatusCreated).JSON(response)
 
 	}
 
@@ -336,25 +349,21 @@ func jwtSuccess(c *fiber.Ctx) error {
 
 	if !ok || !data.Valid {
 		response := helper.APIResponseFailure("Token Expired", http.StatusCreated)
-		return c.JSON(response)
+		return c.Status(fiber.StatusCreated).JSON(response)
 	}
 
 	// SET USER ID
-	userID := string(claim["id"].(string))
-	modul := string(claim["kd_modul"].(string))
+	userID := string(claim["userID"].(string))
 
 	if err != nil {
 		panic(err)
 	}
 
 	c.Locals("userID", userID)
-	c.Locals("modulID", modul)
 
 	return c.Next()
 }
 
-// JWTProtected func for specify routes group with JWT authentication.
-// See: https://github.com/gofiber/jwt
 func JWTProtected() func(*fiber.Ctx) error {
 	config := jwtMiddleware.Config{
 		SigningKey:     []byte(os.Getenv("JWT_SECRET_KEY")),
@@ -365,14 +374,29 @@ func JWTProtected() func(*fiber.Ctx) error {
 	return jwtMiddleware.New(config)
 }
 
-func jwtError(c *fiber.Ctx, err error) error {
-	// Return status 401 and failed authentication error.
-	if err.Error() == "Missing or malformed JWT" {
-		response := helper.APIResponseFailure("Token Failed", http.StatusCreated)
-		return c.JSON(response)
+func JWTVeifyHandler(Logging *logrus.Logger) fiber.Handler {
+
+	return func(c *fiber.Ctx) error {
+
+		var token = c.Get("x-token")
+
+		if token == "" {
+			Logging.Error("Token Expired")
+			response := helper.APIResponseFailure("Token harus diisi", http.StatusCreated)
+			return c.Status(fiber.StatusCreated).JSON(response)
+		}
+
+		_, err := jwt.Parse(token, func(token *jwt.Token) (interface{}, error) {
+			return []byte(SecretKey), nil
+		})
+
+		if err != nil {
+			Logging.Error("Token Expired")
+			response := helper.APIResponseFailure("Token Expired", http.StatusCreated)
+			return c.Status(fiber.StatusCreated).JSON(response)
+		}
+
+		return c.Next()
 	}
 
-	// Return status 401 and failed authentication error.
-	fmt.Println("Token Invalid")
-	return c.JSON(helper.APIResponseFailure("Token invalid", http.StatusCreated))
 }

@@ -73,15 +73,23 @@ type UserRepository interface {
 	SearchEmployeRepository(nikStr string) (res user.Kemploye, err error)
 	SearchPasienRepository(nikStr string) (res user.ProfilePasien, err error)
 
+	// GER
+	RiwayatAbsenRepositoryV2(userID string, req dto.RequestHistoryAbsensiV2) (res []user.Absensi, err error)
+
 	// REGISTRASI
 	CreateOPTRepository(req dto.RequestRegiterUser, userStatus string) (res user.KodeOtp, err error)
 	RegistrasiUserRepository(req dto.RequestCreateAccount) (res user.Users, err error)
+	RegistrasiUserRepositoryV2(req dto.RequestCreateAccountV2) (res user.Users, err error)
+
 	OTPVerifikasiRepository(req dto.RequestOTPVerifikasi) (res user.KodeOtp, err error)
 	RegisterKaryawanRepository(req dto.RequestRegiterUser) (res user.Users, err error)
 	RegisterPasienRepository(req dto.RequestRegiterUser, norm string) (res user.Users, err error)
 
 	// CREATE AKUN
 	UpdateAkunKaryawanRepository(req dto.RequestCreateAccount) (res user.Kemploye, err error)
+	UpdateAkunKaryawanRepositoryV2(req dto.RequestCreateAccountV2) (res user.Kemploye, err error)
+	UpdateAkunPasienRepositoryV2(req dto.RequestCreateAccountV2) (res user.ProfilePasien, err error)
+
 	UpdateAkunPasienRepository(req dto.RequestCreateAccount) (res user.ProfilePasien, err error)
 	UpdatePhotoKaryawanRepository(filePath string, user user.Users) (res user.Kemploye, err error)
 	UpdatePhotoPasienRepository(filePath string, user user.Users) (res user.ProfilePasien, err error)
@@ -90,6 +98,7 @@ type UserRepository interface {
 	SaveAlamatUserRepository(req dto.RequestAlamatUser, nikUser string) (err error)
 	SaveAlamatUserRepositoryV2(req dto.RequestAlamatUserV2, nikUser string) (err error)
 	DeleteAlamatUserRepository(req dto.RequestDeleteAlamat) (err error)
+	DeleteAlamatUserRepositoryV2(req dto.RequestDeleteAlamatV2) (err error)
 
 	// FIND USER
 	FindKarywanByEmailRepository(email string) (isVailable bool)

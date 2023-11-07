@@ -59,4 +59,31 @@ type (
 		Latt       float64 `json:"lat"  validate:"required" bson:"lat"`
 		Long       float64 `json:"long"  validate:"required" bson:"long"`
 	}
+
+	RequestLupaPasswordV2 struct {
+		Nik   string `json:"nik"  validate:"required" bson:"nik"`
+		Email string `json:"email"  validate:"required" bson:"email"`
+	}
+
+	RequestCreateAccountV2 struct {
+		Nik         string `json:"nik"  validate:"required" bson:"nik"`
+		NewPassword string `json:"newPassword"  validate:"required" bson:"newPassword"`
+		Nohp        string `json:"noHP"  validate:"omitempty" bson:"noHP, omitemty"`
+		Email       string `json:"email"  validate:"omitempty,email" bson:"email"`
+		UserStatus  string `json:"userStatus"  validate:"required" bson:"userStatus"`
+	}
+
+	RequestUpdatePasswordV2 struct {
+		OldPassword string `json:"oldPassword"  validate:"required" bson:"oldPassword"`
+		NewPassword string `json:"newPassword" validate:"required,min=2,max=100" bson:"newPassword"`
+	}
+
+	RequestDeleteAlamatV2 struct {
+		ID int `json:"id_alamat"  validate:"required" bson:"id_alamat"`
+	}
+
+	RequestToken struct {
+		Username string
+		Token    string
+	}
 )

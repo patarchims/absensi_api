@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
@@ -57,6 +58,8 @@ func (uh *UserHandler) SignInNiWithDeviceUserFiberHandler(c *fiber.Ctx) error {
 	payload := new(dto.RequestLoginWithDevicesV2)
 	errs := c.BodyParser(&payload)
 
+	uh.Logging.Info(payload)
+
 	if errs != nil {
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
 		uh.Logging.Error(response)
@@ -72,7 +75,7 @@ func (uh *UserHandler) SignInNiWithDeviceUserFiberHandler(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusAccepted).JSON(response)
 	}
 
-	user, err := uh.UserUseCase.SignInNiWithDeviceUserUsecase(payload.Password, payload.Password, payload.TokenDevices)
+	user, err := uh.UserUseCase.SignInNiWithDeviceUserUsecase(payload.Nik, payload.Password, payload.TokenDevices)
 
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
@@ -137,7 +140,7 @@ func (uh *UserHandler) SignInByNikWithDevicesFiberHandler(c *fiber.Ctx) error {
 	// SIMPAN DATA DEVICES, JIKA ID DEVICE, NAMA DEVICES, TOKEN DEVICE DI ISI
 	if len(payload.IDDevice) > 0 || len(payload.NamaDevice) > 0 || len(payload.TokenDevice) > 0 {
 		// SIMPAN DATA DEVICES
-		dev, err := uh.UserRepository.SaveDeviceUserRepository(*payload, string(chekUser.IdUser))
+		dev, err := uh.UserRepository.SaveDeviceUserRepository(*payload, string(rune(chekUser.IdUser)))
 		if err != nil {
 			fmt.Println(err.Error())
 		}
@@ -372,6 +375,47 @@ func (uh *UserHandler) VerifyKodeOtpFiberHandler(c *fiber.Ctx) error {
 	payload := new(dto.ReqVerifyOTPV2)
 	errs := c.BodyParser(&payload)
 
+	uh.Logging.Info(payload)
+
+	if errs != nil {
+		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
+		uh.Logging.Error(response)
+		return c.Status(fiber.StatusCreated).JSON(response)
+	}
+
+	validate := validator.New()
+
+	if err1 := validate.Struct(payload); err1 != nil {
+		errors := helper.FormatValidationError(err1)
+		response := helper.APIResponse("Error", http.StatusAccepted, errors)
+		uh.Logging.Error(response)
+		return c.Status(fiber.StatusAccepted).JSON(response)
+	}
+
+	userID := helper.GetUserIDByTokenFiber(c)
+
+	// VERIFIKASI OTP
+	otpUser, errs1 := uh.UserRepository.OTPVerifyRepository(payload.KodeOTP, userID)
+
+	if errs1 != nil || len(otpUser.KodeOtp) == 0 {
+		uh.Logging.Info(constant.VerifikasiOTPGagal)
+		response := helper.APIResponseFailure(constant.VerifikasiOTPGagal.Error(), http.StatusCreated)
+		return c.Status(fiber.StatusCreated).JSON(response)
+	}
+
+	// KIRIMKAN TOKEN
+	token, _ := rest.GenerateUserToken(otpUser.UidOtp)
+	mapperSendOTP := uh.UserMapperImpl.ToTokenResponse(token["token"], token["refresh_token"])
+
+	response := helper.APIResponse("Verifikasi kode OTP\nberhasil", http.StatusOK, mapperSendOTP)
+	uh.Logging.Info("Verifikasi kode OTP\nberhasil")
+	return c.Status(fiber.StatusOK).JSON(response)
+}
+
+func (uh *UserHandler) LupaPasswordFiberHandler(c *fiber.Ctx) error {
+	payload := new(dto.RequestLupaPasswordV2)
+	errs := c.BodyParser(&payload)
+
 	if errs != nil {
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
 		uh.Logging.Error(response)
@@ -387,23 +431,63 @@ func (uh *UserHandler) VerifyKodeOtpFiberHandler(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusAccepted).JSON(response)
 	}
 
-	userID := helper.GetUserIDByTokenFiber(c)
-	// VERIFIKASI OTP
-	otpUser, errs := uh.UserRepository.OTPVerifyRepository(payload.KodeOTP, userID)
+	// CARI DATA PENGGUNA BERDASARKAN NIK,
+	detailUser, err := uh.UserRepository.CariUserByNIKRepository(payload.Nik)
 
-	if errs != nil || len(otpUser.KodeOtp) == 0 {
-		uh.Logging.Info(constant.VerifikasiOTPGagal)
-		response := helper.APIResponseFailure(constant.VerifikasiOTPGagal.Error(), http.StatusCreated)
-		return c.Status(fiber.StatusCreated).JSON(response)
+	if err != nil || detailUser.Nik == "" {
+		message := fmt.Sprintf("User dengan nik %s, belum terdaftar", payload.Nik)
+		response := helper.APIResponseFailure(message, http.StatusCreated)
+		return c.JSON(response)
 	}
 
-	// KIRIMKAN TOKEN
-	token, _ := rest.GenerateUserToken(otpUser.UidOtp)
-	mapperSendOTP := uh.UserMapperImpl.ToTokenResponse(token["token"], token["refresh_token"])
+	// JIKA DATA USER TIDAK AKTIF
+	if detailUser.IsActive == "N" {
+		message := fmt.Sprintf("User dengan nik %s, tidak aktif. Silahkan hubungi administrator", payload.Nik)
+		response := helper.APIResponseFailure(message, http.StatusCreated)
+		return c.JSON(response)
+	}
 
-	response := helper.APIResponse("Verifikasi kode OTP\nberhasil", http.StatusOK, mapperSendOTP)
-	uh.Logging.Info("Verifikasi kode OTP\nberhasil")
-	return c.Status(fiber.StatusOK).JSON(response)
+	// PASTIKAN EMAIL SESUAI DENGAN DENGAN PEMILIK AKUN
+	if detailUser.Status == "Pasien" {
+		detailPasien, _ := uh.UserRepository.CariPasienByNIKRepository(payload.Nik)
+
+		if detailPasien.Email != payload.Email {
+			response := helper.APIResponseFailure("Data anda tidak sesuai dengan email tersebut", http.StatusCreated)
+			return c.JSON(response)
+		}
+
+		// KIRIMKAN OTP KE EMAIL TERSEBUT
+		resOPT, err := uh.UserRepository.SendOtpToEmailRepository(payload.Nik, payload.Email)
+		if err != nil {
+			response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+			return c.JSON(response)
+		}
+
+		response := helper.APIResponse("Kode OTP berhasil dikirimkan", http.StatusOK, resOPT)
+		return c.JSON(response)
+
+	}
+
+	if detailUser.Status == "Karyawan" {
+		detailKaryawan, _ := uh.UserRepository.CariKaryawanByNIKRepository(payload.Nik)
+		if detailKaryawan.Email != payload.Email {
+			response := helper.APIResponseFailure("Data anda tidak sesuai dengan email tersebut", http.StatusCreated)
+			return c.JSON(response)
+		}
+
+		// KIRIMKAN OTP KE EMAIL TERSEBUT
+		resOPT, err := uh.UserRepository.SendOtpToEmailRepository(payload.Nik, payload.Email)
+		if err != nil {
+			response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+			return c.JSON(response)
+		}
+
+		response := helper.APIResponse("Kode OTP berhasil dikirimkan", http.StatusOK, resOPT)
+		return c.JSON(response)
+	}
+
+	response := helper.APIResponse("Kode OTP berhasil dikirimkan", http.StatusOK, "resOPT")
+	return c.JSON(response)
 }
 
 func (uh *UserHandler) CreateAccountUserFiberHandler(c *fiber.Ctx) error {
@@ -486,6 +570,217 @@ func (uh *UserHandler) UploadAvatarFiberHandler(c *fiber.Ctx) error {
 
 	data := gin.H{"urlImage": path}
 	response := helper.APIResponse("Photo berhasil diupload", http.StatusOK, data)
+	return c.Status(fiber.StatusOK).JSON(response)
+}
+
+func (uh *UserHandler) RegisterFiberHandler(c *fiber.Ctx) error {
+	payload := new(dto.RequestRegiterUserV2)
+	errs := c.BodyParser(&payload)
+
+	if errs != nil {
+		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
+		uh.Logging.Error(response)
+		return c.Status(fiber.StatusCreated).JSON(response)
+	}
+
+	validate := validator.New()
+
+	if errs := validate.Struct(payload); errs != nil {
+		errors := helper.FormatValidationError(errs)
+		response := helper.APIResponse("Error", http.StatusAccepted, errors)
+		uh.Logging.Error(response)
+		return c.Status(fiber.StatusAccepted).JSON(response)
+	}
+
+	// DI MOBILE APP, MELAKUKAN VALIDASI APAKAH NIK VALID KE SERVER BPJS
+
+	// CEK APAKAH NIK TERSEBUT SUDAH ADA DI TABLE USER
+	userDetail, errs := uh.UserRepository.CariUserByNIKRepository(payload.Nik)
+
+	if errs != nil {
+		response := helper.APIResponseFailure(errs.Error(), http.StatusCreated)
+		uh.Logging.Info(response)
+		return c.Status(fiber.StatusCreated).JSON(response)
+	}
+
+	if userDetail.Nik != "" || len(userDetail.Nik) > 0 {
+		response := helper.APIResponseFailure("Data Anda sebelumnya sudah terdaftar sebagai pengguna Mobile RS Fatima Ketapang. Silahkan login", http.StatusCreated)
+		uh.Logging.Info(response)
+		return c.Status(fiber.StatusCreated).JSON(response)
+	}
+
+	// CEK APAKAH NIK TERDAFTAR DI TABLE EMPLOYE, JIKA ADA, STATUS SEBAGAI KARYAWAN
+	cekKaryawan, _ := uh.UserRepository.SearchEmployeRepository(payload.Nik)
+	// CEK APAKAH NIK TERDAFTAR DI TABLE EMPLOYE, JIKA ADA, STATUS SEBAGAI PASIEN
+	cekPasien, _ := uh.UserRepository.SearchPasienRepository(payload.Nik)
+
+	// JIKA TIDAK ADA DI EMPLOYE DAN DI DPROFILE PASIEN,
+	// TAMPILKAN PESAN "Silahkan Datang Kerumah Sakit Untuk Membuat Nomor Rekam Medik"
+
+	if len(cekKaryawan.Ktp) == 0 && len(cekPasien.Nik) == 0 {
+		response := helper.APIResponseFailure("Silahkan datang kerumah sakit untuk membuat nomor rekam medik", http.StatusCreated)
+		uh.Logging.Info(response)
+		return c.Status(fiber.StatusCreated).JSON(response)
+	}
+
+	// JIKA NIK ADA DI EMPLOYE DAN DRPROFILE PASIEN, STATUS KARYAWAN
+	if len(cekKaryawan.Ktp) > 0 && len(cekPasien.Nik) > 0 {
+		// SIMPAN USER SEBAGAI STATUS KARYAWAN
+		// REGISTER USER SEBAGAI KARYAWAN,  KIRIMKAN OTP
+		topRes, _ := uh.UserRepository.CreateOPTRepositoryV2(*payload, "Karyawan")
+		message := fmt.Sprintf("Kode OPT berhasil dikirimkan %s", "")
+		response := helper.APIResponse(message, http.StatusOK, topRes)
+		uh.Logging.Info(response)
+		return c.Status(fiber.StatusOK).JSON(response)
+	}
+
+	if len(cekKaryawan.Ktp) > 0 {
+		// SIMPAN USER SEBAGAI STATUS KARYAWAN
+		karyawan, _ := uh.UserRepository.RegisterKaryawanRepositoryV2(*payload)
+		response := helper.APIResponse("Registrasi berhasil", http.StatusOK, karyawan)
+		uh.Logging.Info(response)
+		return c.Status(fiber.StatusOK).JSON(response)
+	}
+
+	// CEK APAKAH NIK TERDAFTAR DI DPROFILE PASIEN, JIKA ADA, STATUS SEBAGAI PASIEN
+	if len(cekPasien.Nik) > 0 {
+		// SIMPAN USER SEBAGAI STATUS PASIEN
+		pasien, _ := uh.UserRepository.RegisterPasienRepositoryV2(*payload, cekPasien.Id)
+		response := helper.APIResponse("Registrasi berhasil", http.StatusOK, pasien)
+		uh.Logging.Info(response)
+		return c.Status(fiber.StatusOK).JSON(response)
+	}
+
+	response := helper.APIResponseFailure("Silahkan datang kerumah sakit untuk membuat nomor rekam medik", http.StatusCreated)
+	uh.Logging.Info(response)
+	return c.Status(fiber.StatusCreated).JSON(response)
+}
+
+func (uh *UserHandler) VerifikasiOTPFiberHandler(c *fiber.Ctx) error {
+	payload := new(dto.RequestOTPVerifikasi)
+	errs := c.BodyParser(&payload)
+
+	if errs != nil {
+		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
+		uh.Logging.Error(response)
+		return c.Status(fiber.StatusCreated).JSON(response)
+	}
+
+	validate := validator.New()
+
+	if errs := validate.Struct(payload); errs != nil {
+		errors := helper.FormatValidationError(errs)
+		response := helper.APIResponse("Error", http.StatusAccepted, errors)
+		uh.Logging.Error(response)
+		return c.Status(fiber.StatusAccepted).JSON(response)
+	}
+
+	verifikasiOTP, err := uh.UserRepository.OTPVerifikasiRepository(*payload)
+	if err != nil || len(verifikasiOTP.Nik) == 0 {
+		uh.Logging.Error(constant.VerifikasiOtpGagal)
+		response := helper.APIResponseFailure(constant.VerifikasiOtpGagal.Error(), http.StatusCreated)
+		return c.Status(fiber.StatusCreated).JSON(response)
+	}
+
+	now := time.Now().Unix()
+	fmt.Println(verifikasiOTP.Exp)
+
+	if int64(verifikasiOTP.Exp) < int64(now) {
+		uh.Logging.Error(constant.UserExpired)
+		response := helper.APIResponseFailure(constant.UserExpired.Error(), http.StatusCreated)
+		return c.Status(fiber.StatusCreated).JSON(response)
+	}
+
+	response := helper.APIResponse("Verifikasi berhasil", http.StatusOK, verifikasiOTP)
+	uh.Logging.Info("Verifikasi berhasil")
+	return c.Status(fiber.StatusOK).JSON(response)
+}
+
+func (uh *UserHandler) CreateAccountFiberHandler(c *fiber.Ctx) error {
+	payload := new(dto.RequestCreateAccountV2)
+	errs := c.BodyParser(&payload)
+
+	if errs != nil {
+		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
+		uh.Logging.Error(response)
+		return c.Status(fiber.StatusCreated).JSON(response)
+	}
+
+	validate := validator.New()
+
+	if errs := validate.Struct(payload); errs != nil {
+		errors := helper.FormatValidationError(errs)
+		response := helper.APIResponse("Error", http.StatusAccepted, errors)
+		uh.Logging.Error(response)
+		return c.Status(fiber.StatusAccepted).JSON(response)
+	}
+
+	if len(payload.NewPassword) < 7 {
+		uh.Logging.Error(constant.PasswordLebih8Karakter)
+		response := helper.APIResponseFailure(constant.PasswordLebih8Karakter.Error(), http.StatusCreated)
+		return c.Status(fiber.StatusAccepted).JSON(response)
+	}
+
+	// CHECK APAKAH NIK SUDAH ADA
+	// CEK APAKAH NIK TERSEBUT SUDAH ADA DI TABLE USER
+	userDetail, _ := uh.UserRepository.CariUserByNIKRepository(payload.Nik)
+	if userDetail.Nik != "" || len(userDetail.Nik) > 0 {
+		uh.Logging.Info(constant.DataSudahTerdaftar)
+		response := helper.APIResponseFailure(constant.DataSudahTerdaftar.Error(), http.StatusCreated)
+		return c.Status(fiber.StatusAccepted).JSON(response)
+	}
+
+	// CHECK APAKAH STATUS KARYAWAN, LAKUKAN UPDATE PADA TABLE KARYAWAN
+	if payload.UserStatus == "Karyawan" {
+		// UPDATE AKUN KARYAWAN
+		update, err := uh.UserRepository.UpdateAkunKaryawanRepositoryV2(*payload)
+
+		if err != nil {
+			uh.Logging.Error(constant.RegistrasiGagal)
+			response := helper.APIResponseFailure(constant.RegistrasiGagal.Error(), http.StatusCreated)
+			return c.Status(fiber.StatusCreated).JSON(response)
+		}
+
+		fmt.Println(update)
+
+		// CREATE AKUN USER
+		users, err := uh.UserRepository.RegistrasiUserRepositoryV2(*payload)
+		if err != nil {
+			uh.Logging.Error(constant.RegistrasiGagal)
+			response := helper.APIResponseFailure(constant.RegistrasiGagal.Error(), http.StatusCreated)
+			return c.Status(fiber.StatusCreated).JSON(response)
+		}
+
+		response := helper.APIResponse("Registrasi berhasil", http.StatusOK, users)
+		uh.Logging.Info("Registrasi berhasil")
+		return c.Status(fiber.StatusOK).JSON(response)
+	}
+
+	//  CHECK APAKAH STATUS SEBAGAI PASIEN, LAKUKAN UPDATE PADA TABLE PASIEN
+	if payload.UserStatus == "Pasien" {
+		_, err := uh.UserRepository.UpdateAkunPasienRepositoryV2(*payload)
+
+		if err != nil {
+			uh.Logging.Error(constant.RegistrasiGagal)
+			response := helper.APIResponseFailure(constant.RegistrasiGagal.Error(), http.StatusCreated)
+			c.Status(fiber.StatusCreated).JSON(response)
+		}
+
+		// CREATE AKUN USER
+		users, err := uh.UserRepository.RegistrasiUserRepositoryV2(*payload)
+
+		if err != nil {
+			uh.Logging.Error(constant.RegistrasiGagal)
+			response := helper.APIResponseFailure(constant.RegistrasiGagal.Error(), http.StatusCreated)
+			c.Status(fiber.StatusCreated).JSON(response)
+		}
+
+		response := helper.APIResponse("Registrasi berhasil", http.StatusOK, users)
+		uh.Logging.Info("Registrasi berhasil")
+		return c.Status(fiber.StatusOK).JSON(response)
+	}
+	response := helper.APIResponse("Registrasi berhasil", http.StatusOK, "users")
+	uh.Logging.Info("Registrasi berhasil")
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
@@ -693,5 +988,176 @@ func (uh *UserHandler) SimpanAlamatFiberHandler(c *fiber.Ctx) error {
 	response := helper.APIResponse("Ok", http.StatusOK, m)
 	uh.Logging.Info("OK")
 	return c.Status(fiber.StatusOK).JSON(response)
+}
 
+func (uh *UserHandler) ChangePasswordFiberHandler(c *fiber.Ctx) error {
+	payload := new(dto.RequestUpdatePasswordV2)
+	errs := c.BodyParser(&payload)
+
+	if errs != nil {
+		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
+		uh.Logging.Error(response)
+		return c.Status(fiber.StatusCreated).JSON(response)
+	}
+
+	validate := validator.New()
+
+	if errs := validate.Struct(payload); errs != nil {
+		errors := helper.FormatValidationError(errs)
+		response := helper.APIResponse("Error", http.StatusAccepted, errors)
+		uh.Logging.Error(response)
+		return c.Status(fiber.StatusAccepted).JSON(response)
+	}
+
+	userID := helper.GetUserIDByTokenFiber(c)
+
+	// CHECK APAKAH PASSWORD SEBELUMNYA SAMA DENGAN PASSWORD REQUEST
+	errq := uh.UserUseCase.ChangePasswordUsecase(userID, payload.NewPassword, payload.OldPassword)
+
+	if errq != nil {
+		response := helper.APIResponseFailure(errq.Error(), http.StatusCreated)
+		return c.Status(fiber.StatusCreated).JSON(response)
+	}
+
+	message := fmt.Sprintf("Password berhasil diubah%s,", "")
+
+	uh.Logging.Info(message)
+	response := helper.APIResponseFailure(message, http.StatusOK)
+	return c.Status(fiber.StatusOK).JSON(response)
+}
+
+func (uh *UserHandler) CreateNewPasswordByNIKFiber(c *fiber.Ctx) error {
+	payload := new(dto.CreateNewPasswordByNIK)
+	errs := c.BodyParser(&payload)
+
+	if errs != nil {
+		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
+		uh.Logging.Error(response)
+		return c.Status(fiber.StatusCreated).JSON(response)
+	}
+
+	validate := validator.New()
+
+	if errs := validate.Struct(payload); errs != nil {
+		errors := helper.FormatValidationError(errs)
+		response := helper.APIResponse("Error", http.StatusAccepted, errors)
+		uh.Logging.Error(response)
+		return c.Status(fiber.StatusAccepted).JSON(response)
+	}
+
+	if len(payload.NewPassword) < 5 {
+		message := fmt.Sprintf("Password terdiri setidaknya 6(enam) karakter %s", "")
+		uh.Logging.Info(message)
+		response := helper.APIResponseFailure(message, http.StatusCreated)
+		return c.Status(fiber.StatusCreated).JSON(response)
+	}
+
+	passwordHash, _ := bcrypt.GenerateFromPassword([]byte(payload.NewPassword), bcrypt.MinCost)
+
+	// UPDATE PASSWORD USER BY NIK
+	errs = uh.UserRepository.UpdatePasswordUserByNIKRepository(string(passwordHash), payload.Nik)
+
+	if errs != nil {
+		message := fmt.Sprintf("Password gagal diubah %s", "")
+		uh.Logging.Info(message)
+		response := helper.APIResponseFailure(message, http.StatusCreated)
+		return c.Status(fiber.StatusCreated).JSON(response)
+	}
+
+	message := fmt.Sprintf("Password berhasil dibuat%s,", "")
+	response := helper.APIResponseFailure(message, http.StatusOK)
+	uh.Logging.Info(message)
+	return c.Status(fiber.StatusOK).JSON(response)
+}
+
+func (uh *UserHandler) HistoryAbsenFiberHandler(c *fiber.Ctx) error {
+	payload := new(dto.RequestHistoryAbsensiV2)
+	errs := c.BodyParser(&payload)
+
+	if errs != nil {
+		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
+		uh.Logging.Error(response)
+		return c.Status(fiber.StatusCreated).JSON(response)
+	}
+
+	validate := validator.New()
+
+	if errs := validate.Struct(payload); errs != nil {
+		errors := helper.FormatValidationError(errs)
+		response := helper.APIResponse("Error", http.StatusAccepted, errors)
+		uh.Logging.Error(response)
+		return c.Status(fiber.StatusAccepted).JSON(response)
+	}
+
+	userID := helper.GetUserIDByTokenFiber(c)
+
+	riwayat, err := uh.UserRepository.RiwayatAbsenRepositoryV2(userID, *payload)
+
+	if err != nil {
+		uh.Logging.Error(err.Error())
+		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+		return c.Status(fiber.StatusCreated).JSON(response)
+	}
+
+	if len(riwayat) == 0 {
+		uh.Logging.Error(constant.DataKosong)
+		response := helper.APIResponseFailure("Data kosong", http.StatusAccepted)
+		return c.Status(fiber.StatusAccepted).JSON(response)
+	} else {
+		uh.Logging.Info("OK")
+		response := helper.APIResponse("Ok", http.StatusOK, riwayat)
+		return c.Status(fiber.StatusOK).JSON(response)
+	}
+}
+
+func (uh *UserHandler) DeleteAlamatFiberHandler(c *fiber.Ctx) error {
+	payload := new(dto.RequestDeleteAlamatV2)
+	errs := c.BodyParser(&payload)
+
+	if errs != nil {
+		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
+		uh.Logging.Error(response)
+		return c.Status(fiber.StatusCreated).JSON(response)
+	}
+
+	validate := validator.New()
+
+	if errs := validate.Struct(payload); errs != nil {
+		errors := helper.FormatValidationError(errs)
+		response := helper.APIResponse("Error", http.StatusAccepted, errors)
+		uh.Logging.Error(response)
+		return c.Status(fiber.StatusAccepted).JSON(response)
+	}
+
+	// GET DATA USER DARI TABLE USERS
+	userID := helper.GetUserIDByTokenFiber(c)
+
+	userDetail, _ := uh.UserRepository.GetUserByIDRepository(userID)
+
+	// Simpan alamat User
+	errs = uh.UserRepository.DeleteAlamatUserRepositoryV2(*payload)
+
+	if errs != nil {
+		msg := "Data gagal disimpan"
+		uh.Logging.Error(msg)
+		response := helper.APIResponseFailure(msg, http.StatusCreated)
+		return c.Status(fiber.StatusCreated).JSON(response)
+	}
+
+	// GET ALAMAT USERS
+	detail, _ := uh.UserRepository.AlamatUserRepository(userDetail.Nik)
+
+	if len(detail) == 0 {
+		msg := "Data kosong"
+		uh.Logging.Info(msg)
+		response := helper.APIResponseFailure(msg, http.StatusAccepted)
+		return c.Status(fiber.StatusAccepted).JSON(response)
+	}
+
+	m := map[string]any{}
+	m["list"] = detail
+
+	response := helper.APIResponse("Ok", http.StatusOK, m)
+	uh.Logging.Info("OK")
+	return c.Status(fiber.StatusOK).JSON(response)
 }

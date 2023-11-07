@@ -12,17 +12,20 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/sirupsen/logrus"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
 
 type userRepository struct {
-	DB *gorm.DB
+	DB      *gorm.DB
+	Logging *logrus.Logger
 }
 
-func NewUserRepository(db *gorm.DB) entity.UserRepository {
+func NewUserRepository(db *gorm.DB, Logging *logrus.Logger) entity.UserRepository {
 	return &userRepository{
-		DB: db,
+		DB:      db,
+		Logging: Logging,
 	}
 }
 
@@ -275,8 +278,11 @@ func (ur *userRepository) OTPVerifyRepository(kodeOTP string, idOTP string) (res
 	result := ur.DB.Where("uid_otp = ? AND kode_otp = ?", idOTP, kodeOTP).Find(&res)
 
 	if result.Error != nil {
-		return res, err
+		ur.Logging.Info(result.Error)
+		return res, result.Error
 	}
+
+	ur.Logging.Info(res)
 
 	return res, nil
 }
@@ -425,7 +431,6 @@ func (ur *userRepository) GetAlamatRepository(idAlamat int) (res user.AlamatUser
 }
 
 func (ur *userRepository) RegistrasiUserRepository(req dto.RequestCreateAccount) (res user.Users, err error) {
-
 	// DECRIPT PASSWORD USER
 	passwordHash, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.MinCost)
 	if err != nil {
@@ -508,7 +513,6 @@ func (ur *userRepository) OTPVerifikasiRepository(req dto.RequestOTPVerifikasi) 
 	}
 
 	return res, nil
-
 }
 
 func (ur *userRepository) UpdateAlamatSelectedUserRepository(idAlamat int, idUser string) (res user.AlamatUser, err error) {

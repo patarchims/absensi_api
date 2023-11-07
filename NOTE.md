@@ -46,3 +46,9 @@ nomor antrean => generate nomor antrean berdasarkan tanggal,.
 kode_booking => ,
 GENERATE KODE BOKING LAGI DI kode_booking.
 
+
+sudo docker exec -i 2ce778d47632 sh -c 'exec mysql -u root -pperrumahsakit' < /all_db.sql
+
+
+
+scp -P 136 .\all_db.sql root@103.165.236.12:/

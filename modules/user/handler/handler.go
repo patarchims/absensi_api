@@ -136,7 +136,6 @@ func (uh *UserHandler) ChangePassword(c *gin.Context) {
 	uh.Logging.Info(message)
 	response := helper.APIResponseFailure(message, http.StatusOK)
 	c.JSON(http.StatusOK, response)
-
 }
 
 // ABSENSI
@@ -475,7 +474,6 @@ func (uh *UserHandler) CreateAccount(c *gin.Context) {
 		return
 
 	}
-
 }
 
 func (uh *UserHandler) SaveAreaAbsensi(c *gin.Context) {
@@ -1008,15 +1006,16 @@ func (uh *UserHandler) Register(c *gin.Context) {
 	}
 
 	if userDetail.Nik != "" || len(userDetail.Nik) > 0 {
-		response := helper.APIResponseFailure("Data Anda sebelumnya sudah terdaftar sebagai pengguna Mobile RS Fatima Ketapang. Silahkan login", http.StatusCreated)
+		message := fmt.Sprintf("Data Anda sebelumnya sudah terdaftar sebagai pengguna %s. Silahkan login ", os.Getenv("CONFIG_NAME_APP"))
+		response := helper.APIResponseFailure(message, http.StatusCreated)
 		uh.Logging.Info(response)
 		c.JSON(http.StatusCreated, response)
 		return
 	}
 
 	// CEK APAKAH NIK TERDAFTAR DI TABLE EMPLOYE, JIKA ADA, STATUS SEBAGAI KARYAWAN
-	cekKaryawan, _ := uh.UserRepository.SearchEmployeRepository(payload.Nik)
 	// CEK APAKAH NIK TERDAFTAR DI TABLE EMPLOYE, JIKA ADA, STATUS SEBAGAI PASIEN
+	cekKaryawan, _ := uh.UserRepository.SearchEmployeRepository(payload.Nik)
 	cekPasien, _ := uh.UserRepository.SearchPasienRepository(payload.Nik)
 
 	// JIKA TIDAK ADA DI EMPLOYE DAN DI DPROFILE PASIEN,
@@ -1063,7 +1062,6 @@ func (uh *UserHandler) Register(c *gin.Context) {
 	response := helper.APIResponseFailure("Silahkan datang kerumah sakit untuk membuat nomor rekam medik", http.StatusCreated)
 	uh.Logging.Info(response)
 	c.JSON(http.StatusCreated, response)
-
 }
 
 // @Summary			Change Alamat User
@@ -1155,7 +1153,6 @@ func (uh *UserHandler) DeleteAlamat(c *gin.Context) {
 	response := helper.APIResponse("Ok", http.StatusOK, m)
 	uh.Logging.Info("OK")
 	c.JSON(http.StatusOK, response)
-
 }
 
 // @Summary			Simpan Alamat User
@@ -1711,7 +1708,7 @@ func (uh *UserHandler) SignInByNikWithDevices(c *gin.Context) {
 	// SIMPAN DATA DEVICES, JIKA ID DEVICE, NAMA DEVICES, TOKEN DEVICE DI ISI
 	if len(payload.IDDevice) > 0 || len(payload.NamaDevice) > 0 || len(payload.TokenDevice) > 0 {
 		// SIMPAN DATA DEVICES
-		dev, err := uh.UserRepository.SaveDeviceUserRepository(*payload, string(chekUser.IdUser))
+		dev, err := uh.UserRepository.SaveDeviceUserRepository(*payload, string(rune(chekUser.IdUser)))
 		if err != nil {
 			fmt.Println(err.Error())
 		}

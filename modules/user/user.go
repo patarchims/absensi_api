@@ -241,6 +241,7 @@ func (ApiUser) TableName() string {
 func (OTPUser) TableName() string {
 	return "vicore_absensi.tb_otp"
 }
+
 func (UserModel) TableName() string {
 	return "vicore_absensi.tb_user"
 }

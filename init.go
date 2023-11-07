@@ -62,7 +62,7 @@ func RunApplication() {
 	db := config.InitMysqlDB()
 
 	// NOTE REPOSITORY
-	repoUser := repositoryUser.NewUserRepository(db)
+	repoUser := repositoryUser.NewUserRepository(db, logging)
 	repoVersion := repositoryVersion.NewVersionRepository(db)
 	repoDokter := repositoryDokter.NewDokterRepository(db)
 	repoPelayanan := repositoryPelayanan.NewPelayananRepository(db)
@@ -108,6 +108,6 @@ func RunApplication() {
 	}
 
 	// ROUTING APP
-	// service.RoutingFiberAndListen(logging)
+	// service.RoutingAndListen(logging)
 	service.RoutingFiberAndListen(logging)
 }
