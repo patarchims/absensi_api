@@ -237,6 +237,11 @@ func (us *userUseCase) SignInNiWithDeviceUserUsecase(nik string, password string
 	// GENERATE NEW TOKEN
 	token, _ := rest.GenerateUserToken(chekUser.UidUser)
 	kemploy, _ := us.userRepository.SearchUserKemployRepository(chekUser.Nik)
+
+	if kemploy.Filephoto == "-" || kemploy.Filephoto == "" {
+		kemploy.Filephoto = "/images/default_image.png"
+	}
+
 	kemploy.Tgllahir = kemploy.Tgllahir[0:10]
 	kemploy.Token = token["token"]
 	kemploy.RefreshToken = token["refresh_token"]

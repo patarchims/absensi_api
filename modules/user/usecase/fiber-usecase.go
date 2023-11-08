@@ -16,6 +16,7 @@ func (us *userUseCase) CreateAccountUserUsecaseV2(idOTP string, req dto.ReqCreat
 
 	// DECRIPT PASSWORD USER
 	passwordHash, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.MinCost)
+
 	if err != nil {
 		return res, err
 	}

@@ -82,6 +82,11 @@ type (
 		ID int `json:"id_alamat"  validate:"required" bson:"id_alamat"`
 	}
 
+	ReqVerifikasiDataV2 struct {
+		Nik   string `json:"nik"  validate:"required" bson:"nik"`
+		Email string `json:"email"  validate:"required,email" bson:"email"`
+	}
+
 	RequestToken struct {
 		Username string
 		Token    string

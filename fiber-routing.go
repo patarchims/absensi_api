@@ -45,11 +45,12 @@ func (s *Service) RoutingFiberAndListen(Logging *logrus.Logger) {
 	apiV1.Post("absen-masuk", rest.JWTProtected(), s.UserHandler.AbsensiMasukFiberHandler)
 	apiV1.Post("absen-keluar", rest.JWTProtected(), s.UserHandler.AbsensiKeluarFiberHandler)
 	apiV1.Post("history-absen", rest.JWTProtected(), s.UserHandler.HistoryAbsenFiberHandler)
+	apiV1.Post("history-absen-user", rest.JWTProtected(), s.UserHandler.HistoryAbsenUserHandler)
 
 	// VERSION
 	apiV1.Get("version", s.VersionHandler.GetVersionFiberHandler)
 	apiV1.Get("lokasi-absensi", s.AcctHandler.GetLokasiCabangFiberHandler)
-	apiV1.Post("save-area-absensi", s.UserHandler.SaveAreaAbsensiFiberHandler)
+	apiV1.Post("save-area-absensi", rest.JWTProtected(), s.UserHandler.SaveAreaAbsensiFiberHandler)
 
 	// AUTHENTICATION
 	apiV1.Post("lupa-password", s.UserHandler.LupaPasswordFiberHandler)

@@ -83,7 +83,7 @@ type (
 
 	ReqVerifikasiData struct {
 		Nik   string `json:"nik"  binding:"required" bson:"nik"`
-		Email string `json:"email"  binding:"email" bson:"email"`
+		Email string `json:"email"  binding:"required, email" bson:"email"`
 	}
 
 	RequsetResendOTP struct {

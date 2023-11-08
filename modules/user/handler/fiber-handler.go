@@ -80,7 +80,6 @@ func (uh *UserHandler) SignInNiWithDeviceUserFiberHandler(c *fiber.Ctx) error {
 	if err != nil {
 		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
 		return c.Status(fiber.StatusCreated).JSON(response)
-
 	}
 
 	response := helper.APIResponse("Login berhasil", http.StatusOK, user)
@@ -306,7 +305,7 @@ func (uh *UserHandler) SaveAreaAbsensiFiberHandler(c *fiber.Ctx) error {
 }
 
 func (uh *UserHandler) VerifikasiDataFiberHandler(c *fiber.Ctx) error {
-	payload := new(dto.ReqVerifikasiData)
+	payload := new(dto.ReqVerifikasiDataV2)
 	errs := c.BodyParser(&payload)
 
 	if errs != nil {
@@ -340,7 +339,6 @@ func (uh *UserHandler) VerifikasiDataFiberHandler(c *fiber.Ctx) error {
 	response := helper.APIResponse(message, http.StatusOK, mapperSendOTP)
 	uh.Logging.Info(message)
 	return c.Status(fiber.StatusOK).JSON(response)
-
 }
 
 func (uh *UserHandler) ResendKodeOTPFiberHandler(c *fiber.Ctx) error {
@@ -1160,4 +1158,45 @@ func (uh *UserHandler) DeleteAlamatFiberHandler(c *fiber.Ctx) error {
 	response := helper.APIResponse("Ok", http.StatusOK, m)
 	uh.Logging.Info("OK")
 	return c.Status(fiber.StatusOK).JSON(response)
+}
+
+func (uh *UserHandler) HistoryAbsenUserHandler(c *fiber.Ctx) error {
+	payload := new(dto.RequestHistoryAbsensiV2)
+	errs := c.BodyParser(&payload)
+
+	if errs != nil {
+		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
+		uh.Logging.Error(response)
+		return c.Status(fiber.StatusCreated).JSON(response)
+	}
+
+	validate := validator.New()
+
+	if errs := validate.Struct(payload); errs != nil {
+		errors := helper.FormatValidationError(errs)
+		response := helper.APIResponse("Error", http.StatusAccepted, errors)
+		uh.Logging.Error(response)
+		return c.Status(fiber.StatusAccepted).JSON(response)
+	}
+
+	// GET DATA USER DARI TABLE USERS
+	userID := helper.GetUserIDByTokenFiber(c)
+
+	riwayat, err := uh.UserRepository.RiwayatAbsenRepositoryV2(userID, *payload)
+
+	if err != nil {
+		uh.Logging.Error(err.Error())
+		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+		return c.Status(fiber.StatusAccepted).JSON(response)
+	}
+
+	if len(riwayat) == 0 {
+		uh.Logging.Error(constant.DataKosong)
+		response := helper.APIResponseFailure("Data kosong", http.StatusAccepted)
+		return c.Status(fiber.StatusAccepted).JSON(response)
+	} else {
+		uh.Logging.Info("OK")
+		response := helper.APIResponse("Ok", http.StatusOK, riwayat)
+		return c.Status(fiber.StatusOK).JSON(response)
+	}
 }
