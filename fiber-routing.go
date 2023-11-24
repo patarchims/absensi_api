@@ -5,6 +5,7 @@ import (
 	"absensi_api/config"
 	"absensi_api/exception"
 	"os"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
@@ -26,8 +27,21 @@ func (s *Service) RoutingFiberAndListen(Logging *logrus.Logger) {
 
 	app.Use(logger.New())
 
+	// FILE SERVER
+	app.Static("/app/v1/files/", "./files/", fiber.Static{
+		Compress:      true,
+		ByteRange:     true,
+		Browse:        true,
+		CacheDuration: 10 * time.Second,
+		MaxAge:        3600,
+	})
+
 	apiV1 := app.Group("/app/v1/")
 	apiV2 := app.Group("/app/v2/")
+
+	// UPLOAD FILE LOKALIS
+
+	apiV1.Post("upload-files", s.FilesHandler.UploadImageOdontogramFiberHandler)
 
 	// AUTH LOGIN USER LOGIN USER
 	apiV1.Post("sign-in", s.UserHandler.SignInNiWithDeviceUserFiberHandler)

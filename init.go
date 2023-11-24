@@ -16,6 +16,7 @@ import (
 	mapperFarmasi "absensi_api/modules/farmasi/mapper"
 	repoFarmasi "absensi_api/modules/farmasi/repository"
 	farmasiUseCase "absensi_api/modules/farmasi/usecase"
+	handlerFiles "absensi_api/modules/files/handler"
 	handlerObrolan "absensi_api/modules/obrolan/handler"
 	repositoryObrolan "absensi_api/modules/obrolan/repository"
 	obrolanUseCase "absensi_api/modules/obrolan/usecase"
@@ -48,6 +49,7 @@ type Service struct {
 	ObrolanHandler   *handlerObrolan.ObrolanHandler
 	FarmasiHandler   *handlerFarmasi.FarmasiHandler
 	AcctHandler      *handlerAcct.ActHandler
+	FilesHandler     *handlerFiles.FileHandler
 }
 
 func RunApplication() {
@@ -94,6 +96,7 @@ func RunApplication() {
 	antrianHandler := handlerAntrian.AntrianHandler{AntrianUseCase: au, AntrianRepository: repoAntrian, IAntrianMapper: mapperAntrian, Logging: logging}
 	farmasiHandler := handlerFarmasi.FarmasiHandler{FarmasiUseCase: fu, FarmasiRepository: repoFarmasi, IFarmasiMapper: mapperFarmasi, Logging: logging}
 	acctHandler := handlerAcct.ActHandler{AcctUseCase: ua, AcctRepository: repoAcct, Logging: logging}
+	fileHandler := handlerFiles.FileHandler{Logging: logging}
 
 	service := &Service{
 		UserHandler:      &userHandler,
@@ -105,9 +108,9 @@ func RunApplication() {
 		ObrolanHandler:   &obrolanHandler,
 		FarmasiHandler:   &farmasiHandler,
 		AcctHandler:      &acctHandler,
+		FilesHandler:     &fileHandler,
 	}
 
 	// ROUTING APP
-	// service.RoutingAndListen(logging)
 	service.RoutingFiberAndListen(logging)
 }
