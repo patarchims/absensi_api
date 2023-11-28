@@ -26,9 +26,9 @@ func (sh *FileHandler) UploadImageOdontogramFiberHandler(c *fiber.Ctx) error {
 
 	sh.Logging.Debug("Files image di terima")
 
-	var noReg = c.FormValue("filename")
+	var fileName = c.FormValue("filename")
 
-	if noReg == "" {
+	if fileName == "" {
 		response := helper.APIResponseFailure("File Name harus diisi", http.StatusAccepted)
 		return c.Status(fiber.StatusAccepted).JSON(response)
 	}
@@ -37,7 +37,7 @@ func (sh *FileHandler) UploadImageOdontogramFiberHandler(c *fiber.Ctx) error {
 
 	tipe := strings.Split(files.Filename, ".")
 
-	path := fmt.Sprintf("files/%s.%s", noReg, tipe[1])
+	path := fmt.Sprintf("files/%s.%s", fileName, tipe[1])
 
 	// UPLOAD FILE
 	errs1 := c.SaveFile(files, path)
@@ -49,7 +49,7 @@ func (sh *FileHandler) UploadImageOdontogramFiberHandler(c *fiber.Ctx) error {
 	}
 
 	// SIMPAN DATA
-	data := dto.ResUploadOdontogram{ImageUrl: path, NoReg: noReg}
+	data := dto.ResponseFiles{Files: path, FileName: fileName}
 	sh.Logging.Info("File berhasil diupload")
 
 	response := helper.APIResponse("Gambar berhasil diupload", http.StatusOK, data)
