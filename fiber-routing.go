@@ -11,7 +11,6 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/favicon"
 	"github.com/gofiber/fiber/v2/middleware/logger"
-	"github.com/gofiber/fiber/v2/middleware/monitor"
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/sirupsen/logrus"
 )
@@ -102,7 +101,7 @@ func (s *Service) RoutingFiberAndListen(Logging *logrus.Logger) {
 	apiV1.Post("alamat-delete", rest.JWTProtected(), s.UserHandler.DeleteAlamatFiberHandler)
 
 	// ROUTING MATRIC MONITORING
-	apiV1.Get("metrics", monitor.New(monitor.Config{Title: "Absensi Monitoring"}))
+	// apiV1.Get("metrics", monitor.New(monitor.Config{Title: "Absensi Monitoring"}))
 
 	err := app.Listen(os.Getenv("DEPLOY_PORT"))
 	exception.PanicIfNeeded(err)
