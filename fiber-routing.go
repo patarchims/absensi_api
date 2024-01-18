@@ -53,6 +53,7 @@ func (s *Service) RoutingFiberAndListen(Logging *logrus.Logger) {
 
 	apiV1.Post("upload-jurnal", s.FilesHandler.UploadJurnalFiberHandler)
 	apiV1.Post("upload-profil", s.FilesHandler.UploadPhotoProfileFiberHandler)
+	apiV1.Post("upload-logo", s.FilesHandler.UploadPhotoProfileFiberHandler)
 
 	// AUTH LOGIN USER LOGIN USER
 	apiV1.Post("sign-in", s.UserHandler.SignInNiWithDeviceUserFiberHandler)
