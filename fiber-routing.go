@@ -43,13 +43,18 @@ func (s *Service) RoutingFiberAndListen(Logging *logrus.Logger) {
 		MaxAge:        3600,
 	})
 
+	app.Static("/app/v1/files/logo/", "./files/logo/", fiber.Static{
+		Compress:      true,
+		ByteRange:     true,
+		Browse:        true,
+		CacheDuration: 10 * time.Second,
+		MaxAge:        3600,
+	})
+
 	apiV1 := app.Group("/app/v1/")
 	apiV2 := app.Group("/app/v2/")
 
 	// UPLOAD FILE LOKALIS
-
-	// apiV1.Post("upload-files", s.FilesHandler.UploadImageOdontogramFiberHandler)
-	// apiV1.Post("upload-file-id", s.FilesHandler.UploadImageOdontogramFiberHandler)
 
 	apiV1.Post("upload-jurnal", s.FilesHandler.UploadJurnalFiberHandler)
 	apiV1.Post("upload-profil", s.FilesHandler.UploadPhotoProfileFiberHandler)
