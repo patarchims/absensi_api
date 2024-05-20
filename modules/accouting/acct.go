@@ -54,9 +54,9 @@ type (
 )
 
 func (KodeCabModel) TableName() string {
-	return "vicore_act.kodecabb"
+	return "kapal_acct.kodecabb"
 }
 
 func (KapalKodeCab) TableName() string {
-	return "vicore_act.kodecabb"
+	return "kapal_acct.kodecabb"
 }
