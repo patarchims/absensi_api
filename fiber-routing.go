@@ -26,7 +26,6 @@ func (s *Service) RoutingFiberAndListen(Logging *logrus.Logger) {
 
 	app.Use(logger.New())
 
-	// FILE SERVER
 	app.Static("/app/v1/files/jurnal/", "./files/jurnal/", fiber.Static{
 		Compress:      true,
 		ByteRange:     true,
@@ -55,7 +54,6 @@ func (s *Service) RoutingFiberAndListen(Logging *logrus.Logger) {
 	apiV2 := app.Group("/app/v2/")
 
 	// UPLOAD FILE LOKALIS
-
 	apiV1.Post("upload-jurnal", s.FilesHandler.UploadJurnalFiberHandler)
 	apiV1.Post("upload-profil", s.FilesHandler.UploadPhotoProfileFiberHandler)
 	apiV1.Post("upload-logo", s.FilesHandler.UploadPhotoLogoFiberHandler)
@@ -106,8 +104,13 @@ func (s *Service) RoutingFiberAndListen(Logging *logrus.Logger) {
 	apiV1.Post("alamat-save", rest.JWTProtected(), s.UserHandler.SimpanAlamatFiberHandler)
 	apiV1.Post("alamat-delete", rest.JWTProtected(), s.UserHandler.DeleteAlamatFiberHandler)
 
+	// GET ALL KODE CAB
+	apiV1.Get("kode-cab", s.AcctHandler.OnGetAllKodeCabangFiberHandler)
+
 	// ROUTING MATRIC MONITORING
 	// apiV1.Get("metrics", monitor.New(monitor.Config{Title: "Absensi Monitoring"}))
+
+	// ABSENSI GOLANG
 
 	err := app.Listen(os.Getenv("DEPLOY_PORT"))
 	exception.PanicIfNeeded(err)

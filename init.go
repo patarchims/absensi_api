@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 
+	mapperAcct "absensi_api/modules/accouting/mapper"
 	handlerAntrian "absensi_api/modules/antrean/handler"
 	mapperAntrian "absensi_api/modules/antrean/mapper"
 	repositoryAntrian "absensi_api/modules/antrean/repository"
@@ -78,6 +79,7 @@ func RunApplication() {
 	um := userMapper.NewUserMapperImple()
 	mapperAntrian := mapperAntrian.NewAntrianMapperImpl()
 	mapperFarmasi := mapperFarmasi.NewAntrianMapperImpl()
+	mapperAcct := mapperAcct.NewAccountingMapperImple()
 
 	// USECASE
 	uu := userUseCase.NewUserUseCase(repoUser)
@@ -95,7 +97,7 @@ func RunApplication() {
 	regionalHandler := handlerRegional.RegionalHandler{RegionalRepo: repoRegional, Logging: logging}
 	antrianHandler := handlerAntrian.AntrianHandler{AntrianUseCase: au, AntrianRepository: repoAntrian, IAntrianMapper: mapperAntrian, Logging: logging}
 	farmasiHandler := handlerFarmasi.FarmasiHandler{FarmasiUseCase: fu, FarmasiRepository: repoFarmasi, IFarmasiMapper: mapperFarmasi, Logging: logging}
-	acctHandler := handlerAcct.ActHandler{AcctUseCase: ua, AcctRepository: repoAcct, Logging: logging}
+	acctHandler := handlerAcct.ActHandler{AcctUseCase: ua, AcctRepository: repoAcct, Logging: logging, MapperAcct: mapperAcct}
 	fileHandler := handlerFiles.FileHandler{Logging: logging}
 
 	service := &Service{

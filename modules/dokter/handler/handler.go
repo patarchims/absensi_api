@@ -27,15 +27,6 @@ func (dh *DokterHandler) GetAllDokter(c *gin.Context) {
 	c.JSON(http.StatusOK, response)
 }
 
-// @Summary			Cari Dokter dengan kode Poli
-// @Description		Endpoint yand digunakan untuk mencari data dokter dengan kode poli
-// @Tags			Library
-// @Produce			json
-// @Success			200						{object}  	helper.Response
-// @Failure      	201  					{array}  	helper.FailureResponse
-// @Accept			json
-// @Param			data-dokter					body		dto.RequestCariDokter		true	"RequestCariDokter"
-// @Router			/daftar-dokter			[post]
 func (dh *DokterHandler) CariDokterByKdPoli(c *gin.Context) {
 
 	payload := new(dto.RequestCariDokter)

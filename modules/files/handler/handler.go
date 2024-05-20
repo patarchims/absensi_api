@@ -142,6 +142,7 @@ func (sh *FileHandler) UploadPhotoProfileFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
+// === NOTE === //
 func (sh *FileHandler) UploadPhotoLogoFiberHandler(c *fiber.Ctx) error {
 	files, errs := c.FormFile("files")
 

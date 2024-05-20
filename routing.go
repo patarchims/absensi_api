@@ -97,6 +97,9 @@ func (s *Service) RoutingAndListen(Logging *logrus.Logger) {
 	apiPublic.GET("/kecamatan-kab/:namaKab", s.RegionalHandler.GetKabAndKec)
 	apiPublic.GET("/kelurahan-kec/:namaKec", s.RegionalHandler.GetKelurahanByKec)
 
+	// API PUBLIC ACCT
+	// apiPublic.GET("/kode-cab", s.AcctHandler.OnGetAllKodeCabangFiberHandler)
+
 	// JIKA TIDA ADA ROUTE
 	router.NoRoute(func(ctx *gin.Context) {
 		response := helper.APIResponseFailure("error", http.StatusCreated)

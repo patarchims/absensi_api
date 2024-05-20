@@ -13,6 +13,7 @@ type ActHandler struct {
 	AcctUseCase    entity.AcctUseCase
 	AcctRepository entity.AcctRepository
 	Logging        *logrus.Logger
+	MapperAcct     entity.AccountingMapper
 }
 
 func (a *ActHandler) GetLokasiCabang(c *gin.Context) {
