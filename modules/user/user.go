@@ -227,7 +227,7 @@ type (
 )
 
 func (KantorCabangModel) TableName() string {
-	return "vicore_act.kodecabb"
+	return "kapal_acct.kodecabb"
 }
 
 func (AbsesiModel) TableName() string {
