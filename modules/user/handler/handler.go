@@ -1397,7 +1397,7 @@ func (uh *UserHandler) AbsenKeluar(c *gin.Context) {
 	absenKeluar, errs := uh.UserRepository.InsertAbsenKeluarRespository(userID, *payload)
 
 	if errs != nil || absenKeluar.JamKeluar == "" {
-		response := helper.APIResponseFailure(err.Error(), http.StatusCreated)
+		response := helper.APIResponseFailure(errs.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
 	}

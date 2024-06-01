@@ -14,7 +14,7 @@ func (ur *userRepository) RiwayatAbsenRepositoryFiber(userID string, req dto.Req
 	result := ur.DB.Raw(query, userID, req.Tahun, req.Bulan).Scan(&res)
 
 	if result.Error != nil {
-		message := fmt.Sprintf("Error %s, Data tidak ditemukan", err.Error())
+		message := fmt.Sprintf("Error %s, Data tidak ditemukan", result.Error)
 		return res, errors.New(message)
 	}
 
