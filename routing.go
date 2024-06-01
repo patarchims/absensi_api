@@ -60,7 +60,7 @@ func (s *Service) RoutingAndListen(Logging *logrus.Logger) {
 	// CRATE AKUN BY PASSWORD
 	apiPublic.POST("/verifikasi-data", s.UserHandler.VerifikasiData)
 	apiProtectedOTP.POST("/resend-otp", s.UserHandler.ResendKodeOTP)
-	// apiProtectedOTP.POST("/verify-otp", s.UserHandler.VerifyKodeOtp)
+	apiProtectedOTP.POST("/verify-otp", s.UserHandler.VerifyKodeOtp)
 	apiProtectedOTP.POST("/create-account-user", s.UserHandler.CreateAccountUser)
 
 	// AUTH

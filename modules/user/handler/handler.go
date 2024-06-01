@@ -539,38 +539,37 @@ func (uh *UserHandler) CreateAccountUser(c *gin.Context) {
 	c.JSON(http.StatusOK, response)
 }
 
-// func (uh *UserHandler) VerifyKodeOtp(c *gin.Context) {
-// 	payload := new(dto.ReqVerifyOTP)
-// 	err := c.ShouldBindJSON(&payload)
+func (uh *UserHandler) VerifyKodeOtp(c *gin.Context) {
+	payload := new(dto.RequestOTPVerifikasi)
+	err := c.ShouldBindJSON(&payload)
 
-// 	if err != nil {
-// 		errorss := helper.FormatValidationError(err)
-// 		errorMessage := gin.H{"errors": errorss}
-// 		uh.Logging.Info(constant.VerifikasiOTPGagal)
-// 		response := helper.APIResponse(constant.VerifikasiOTPGagal.Error(), http.StatusAccepted, errorMessage)
-// 		c.JSON(http.StatusAccepted, response)
-// 		return
-// 	}
+	if err != nil {
+		errorss := helper.FormatValidationError(err)
+		errorMessage := gin.H{"errors": errorss}
+		uh.Logging.Info(constant.VerifikasiOTPGagal)
+		response := helper.APIResponse(constant.VerifikasiOTPGagal.Error(), http.StatusAccepted, errorMessage)
+		c.JSON(http.StatusAccepted, response)
+		return
+	}
 
-// 	userID := helper.GetUserIDByToken(c)
-// 	// VERIFIKASI OTP
-// 	otpUser, errs := uh.UserRepository.OTPVerifikasiRepository(payload)
+	userID := helper.GetUserIDByToken(c)
+	otpUser, errs := uh.UserRepository.OTPVerifikasiRepository(*payload)
 
-// 	if errs != nil || len(otpUser.KodeOtp) == 0 {
-// 		uh.Logging.Info(constant.VerifikasiOTPGagal)
-// 		response := helper.APIResponseFailure(constant.VerifikasiOTPGagal.Error(), http.StatusCreated)
-// 		c.JSON(http.StatusCreated, response)
-// 		return
-// 	}
+	if errs != nil || len(otpUser.KodeOtp) == 0 {
+		uh.Logging.Info(constant.VerifikasiOTPGagal)
+		response := helper.APIResponseFailure(constant.VerifikasiOTPGagal.Error(), http.StatusCreated)
+		c.JSON(http.StatusCreated, response)
+		return
+	}
 
-// 	// KIRIMKAN TOKEN
-// 	token, _ := rest.GenerateUserToken(otpUser.UidOtp)
-// 	mapperSendOTP := uh.UserMapperImpl.ToTokenResponse(token["token"], token["refresh_token"])
+	// KIRIMKAN TOKEN
+	token, _ := rest.GenerateUserToken(userID)
+	mapperSendOTP := uh.UserMapperImpl.ToTokenResponse(token["token"], token["refresh_token"])
 
-// 	response := helper.APIResponse("Verifikasi kode OTP\nberhasil", http.StatusOK, mapperSendOTP)
-// 	uh.Logging.Info("Verifikasi kode OTP\nberhasil")
-// 	c.JSON(http.StatusOK, response)
-// }
+	response := helper.APIResponse("Verifikasi kode OTP\nberhasil", http.StatusOK, mapperSendOTP)
+	uh.Logging.Info("Verifikasi kode OTP\nberhasil")
+	c.JSON(http.StatusOK, response)
+}
 
 func (uh *UserHandler) ResendKodeOTP(c *gin.Context) {
 	userID := c.MustGet("userID")
@@ -605,8 +604,6 @@ func (uh *UserHandler) ResendKodeOTP(c *gin.Context) {
 	c.JSON(http.StatusOK, response)
 }
 
-// VERIFIKASI DATA
-// KIRIMKAN KODE OTP JIKA VERIFIKASI DATA VALID
 func (uh *UserHandler) VerifikasiData(c *gin.Context) {
 	payload := new(dto.ReqVerifikasiData)
 	err := c.ShouldBindJSON(&payload)
