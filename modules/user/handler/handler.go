@@ -622,7 +622,7 @@ func (uh *UserHandler) VerifikasiData(c *gin.Context) {
 	// CEK APAKAH NIK TERSEBUT SUDAH TERDAFTAR DI APLIKASI MOBILE ABSENSI
 	opt, errs := uh.UserUseCase.VerifikasiDataUsecase(payload.Nik, payload.Email)
 	if errs != nil {
-		uh.Logging.Error(err.Error())
+		uh.Logging.Error(errs.Error())
 		response := helper.APIResponseFailure(errs.Error(), http.StatusCreated)
 		c.JSON(http.StatusCreated, response)
 		return
