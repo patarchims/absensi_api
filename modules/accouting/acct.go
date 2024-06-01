@@ -2,11 +2,11 @@ package accouting
 
 type (
 	KodeCabModel struct {
-		Kode   string  `json:"kode"`
-		Nama   string  `json:"nama"`
-		Alamat string  `json:"alamat"`
-		Lat    float64 `json:"lat"`
-		Long   float64 `json:"long"`
+		Kode      string  `json:"kode"`
+		Nama      string  `json:"nama"`
+		Alamat    string  `json:"alamat"`
+		Latitude  float64 `json:"lat"`
+		Longitude float64 `json:"long"`
 	}
 
 	KapalKodeCab struct {

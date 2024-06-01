@@ -52,8 +52,6 @@ func (s *Service) RoutingAndListen(Logging *logrus.Logger) {
 	apiProtected.POST("/history-absen", s.UserHandler.HistoryAbsen)
 
 	// VERSI APLIKASI
-	// GET LOKASI ABSENSI
-	// SIMPAN AREA ABSENSI
 	apiPublic.GET("/version", s.VersionHandler.GetVersion)
 	apiPublic.GET("/lokasi-absensi", s.AcctHandler.GetLokasiCabang)
 	apiProtectedOTP.POST("/save-area-absensi", s.UserHandler.SaveAreaAbsensi)

@@ -20,6 +20,8 @@ func InitMysqlDB() *gorm.DB {
 	)
 	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{
 		SkipDefaultTransaction: true,
+		DisableAutomaticPing:   true,
+		PrepareStmt:            true,
 	})
 
 	if err != nil {
