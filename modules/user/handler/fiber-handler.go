@@ -529,7 +529,7 @@ func (uh *UserHandler) CreateAccountUserFiberHandler(c *fiber.Ctx) error {
 func (uh *UserHandler) UploadAvatarFiberHandler(c *fiber.Ctx) error {
 	file, err := c.FormFile("avatar")
 	if err != nil {
-		response := helper.APIResponseFailure("Failed to upload avatar image", http.StatusCreated)
+		response := helper.APIResponseFailure("failed to upload avatar image", http.StatusCreated)
 		return c.Status(fiber.StatusCreated).JSON(response)
 	}
 
