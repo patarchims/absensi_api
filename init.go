@@ -5,6 +5,7 @@ import (
 	"absensi_api/pkg/logs"
 	"fmt"
 	"os"
+	"runtime"
 
 	mapperAcct "absensi_api/modules/accouting/mapper"
 	handlerAntrian "absensi_api/modules/antrean/handler"
@@ -54,6 +55,8 @@ type Service struct {
 }
 
 func RunApplication() {
+	runtime.GOMAXPROCS(5)
+
 	logging := logs.NewLogger()
 	err := godotenv.Load(".env")
 
