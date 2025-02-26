@@ -27,8 +27,6 @@ const MESSAGE_NEW_USER = "New User"
 const MESSAGE_CHAT = "Chat"
 const MESSAGE_LEAVE = "Leave"
 
-var connections = make([]*WebSocketConnection, 0)
-
 type SocketPayload struct {
 	Message string
 }
@@ -205,24 +203,6 @@ func (uh *ObrolanHandler) GetInboxWithReadBy(c *gin.Context) {
 
 }
 
-func (uh *ObrolanHandler) GetInboxWithPagination(c *gin.Context) {
-
-	obrolan := uh.ObrolanRepository.GetInboxWithPagination(c)
-
-	c.JSON(http.StatusOK, obrolan)
-
-}
-
-// @Summary			Message To Customer
-// @Description		Endpoint yand mengirimkan data ke customer
-// @Tags			Message
-// @Produce			json
-// @Success			200								{string}  		"Success"
-// @Accept			json
-// @Produce			json
-// @Param			auth							body			dto.RequestObrolan		true	"Request Obrolan"
-// @Failure      	201  							{array}  		helper.FailureResponse
-// @Router			/send-message					[post]
 func (uh *ObrolanHandler) MessageToCustomer(c *gin.Context) {
 	payload := new(dto.RequestObrolan)
 	err := c.ShouldBindJSON(&payload)
@@ -326,9 +306,4 @@ func (uh *ObrolanHandler) ShowMessage(c *gin.Context) {
 func (uh *ObrolanHandler) ObrolanWebSocket(c *gin.Context) {
 	upgrader.CheckOrigin = func(r *http.Request) bool { return true }
 
-}
-
-var wsupgrader = websocket.Upgrader{
-	ReadBufferSize:  1024,
-	WriteBufferSize: 1024,
 }

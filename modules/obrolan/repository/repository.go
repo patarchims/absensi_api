@@ -8,7 +8,6 @@ import (
 	"log"
 	"time"
 
-	"github.com/morkid/paginate"
 	"gorm.io/gorm"
 )
 
@@ -112,11 +111,4 @@ func (or *obrolanRepository) GetAllInbox(ctx context.Context, nik string) (value
 
 	return value, nil
 
-}
-
-func (or *obrolanRepository) GetInboxWithPagination(ctx context.Context) (value paginate.Page) {
-	pg := paginate.New()
-	model := or.DB.Model(&obrolan.Inbox{})
-
-	return pg.Response(model, ctx, []obrolan.Inbox{})
 }
