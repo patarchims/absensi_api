@@ -2,8 +2,6 @@ package pelayanan
 
 import (
 	"time"
-
-	"github.com/leekchan/accounting"
 )
 
 type (
@@ -92,9 +90,4 @@ func (DRekap1) TableName() string {
 
 func (DRekap) TableName() string {
 	return "vicore_api.drekap"
-}
-
-func (c DRekap1) GoalAmountFormatIDR() string {
-	ac := accounting.Accounting{Symbol: "Rp", Precision: 2, Thousand: ".", Decimal: ","}
-	return ac.FormatMoney(c.Rupiah)
 }

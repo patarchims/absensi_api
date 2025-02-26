@@ -14,7 +14,6 @@ require (
 	github.com/golang-jwt/jwt/v5 v5.2.1
 	github.com/gorilla/websocket v1.5.3
 	github.com/joho/godotenv v1.5.1
-	github.com/leekchan/accounting v1.0.0
 	github.com/morkid/paginate v1.1.10
 	github.com/sirupsen/logrus v1.9.3
 	github.com/vonage/vonage-go-sdk v0.14.0
