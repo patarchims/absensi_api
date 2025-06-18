@@ -142,7 +142,6 @@ func (sh *FileHandler) UploadPhotoProfileFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-// === NOTE === //
 func (sh *FileHandler) UploadPhotoLogoFiberHandler(c *fiber.Ctx) error {
 	files, errs := c.FormFile("files")
 
@@ -183,4 +182,32 @@ func (sh *FileHandler) UploadPhotoLogoFiberHandler(c *fiber.Ctx) error {
 	response := helper.APIResponse("Gambar berhasil diupload", http.StatusOK, data)
 	sh.Logging.Info("Data berhasil disimpan")
 	return c.Status(fiber.StatusOK).JSON(response)
+}
+
+const imagePassword = "secure123"
+
+func (sh *FileHandler) OnGetFileJurnalHandler(c *fiber.Ctx) error {
+	sh.Logging.Info("GET FILE JURNAL")
+	// password := c.Query("password")
+	// if password != imagePassword {
+	// 	return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+	// 		"error": "Invalid password",
+	// 	})
+	// }
+
+	// filename := c.Params("filename")
+	// sh.Logging.Info(filename)
+	// imagePath := filename
+
+	// // Cek apakah file ada
+
+	// if _, err := os.Stat(imagePath); os.IsNotExist(err) {
+	// 	sh.Logging.Info(imagePath)
+	// 	return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+	// 		"error": "Image not found",
+	// 	})
+	// }
+
+	return c.SendFile("imagePath")
+
 }

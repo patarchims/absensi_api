@@ -12,10 +12,11 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/favicon"
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/recover"
+	"github.com/gofiber/fiber/v2/middleware/session"
 	"github.com/sirupsen/logrus"
 )
 
-func (s *Service) RoutingFiberAndListen(Logging *logrus.Logger) {
+func (s *Service) RoutingFiberAndListen(Logging *logrus.Logger, Store *session.Store) {
 	app := fiber.New(config.NewFiberConfig())
 
 	app.Use(cors.New())
@@ -26,21 +27,21 @@ func (s *Service) RoutingFiberAndListen(Logging *logrus.Logger) {
 
 	app.Use(logger.New())
 
-	app.Static("/app/v1/files/jurnal/", "./files/jurnal/", fiber.Static{
-		Compress:      true,
-		ByteRange:     true,
-		Browse:        true,
-		CacheDuration: 10 * time.Second,
-		MaxAge:        3600,
-	})
+	// app.Static("/app/v1/files/jurnal/", "./files/jurnal/", fiber.Static{
+	// 	Compress:      true,
+	// 	ByteRange:     true,
+	// 	Browse:        true,
+	// 	CacheDuration: 10 * time.Second,
+	// 	MaxAge:        3600,
+	// })
 
-	app.Static("/app/v1/files/profil/", "./files/profil/", fiber.Static{
-		Compress:      true,
-		ByteRange:     true,
-		Browse:        true,
-		CacheDuration: 10 * time.Second,
-		MaxAge:        3600,
-	})
+	// app.Static("/app/v1/files/profil/", "./files/profil/", fiber.Static{
+	// 	Compress:      true,
+	// 	ByteRange:     true,
+	// 	Browse:        true,
+	// 	CacheDuration: 10 * time.Second,
+	// 	MaxAge:        3600,
+	// })
 
 	app.Static("/app/v1/files/logo/", "./files/logo/", fiber.Static{
 		Compress:      true,
@@ -50,13 +51,13 @@ func (s *Service) RoutingFiberAndListen(Logging *logrus.Logger) {
 		MaxAge:        3600,
 	})
 
-	app.Static("/app/v1/files/app/", "./files/app/", fiber.Static{
-		Compress:      true,
-		ByteRange:     true,
-		Browse:        true,
-		CacheDuration: 10 * time.Second,
-		MaxAge:        3600,
-	})
+	// app.Static("/app/v1/files/app/", "./files/app/", fiber.Static{
+	// 	Compress:      true,
+	// 	ByteRange:     true,
+	// 	Browse:        true,
+	// 	CacheDuration: 10 * time.Second,
+	// 	MaxAge:        3600,
+	// })
 
 	apiV1 := app.Group("/app/v1/")
 	apiV2 := app.Group("/app/v2/")
@@ -114,11 +115,8 @@ func (s *Service) RoutingFiberAndListen(Logging *logrus.Logger) {
 
 	// GET ALL KODE CAB
 	apiV1.Get("kode-cab", s.AcctHandler.OnGetAllKodeCabangFiberHandler)
-
-	// ROUTING MATRIC MONITORING
-	// apiV1.Get("metrics", monitor.New(monitor.Config{Title: "Absensi Monitoring"}))
-
-	// ABSENSI GOLANG
+	apiV1.Get("file-jurnal", s.FilesHandler.OnGetFileJurnalHandler)
+	// FiberRoutingFile(Logging, Store, apiV1, s)
 
 	err := app.Listen(os.Getenv("DEPLOY_PORT"))
 	exception.PanicIfNeeded(err)

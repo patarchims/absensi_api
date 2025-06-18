@@ -38,6 +38,7 @@ import (
 	repositoryAcct "absensi_api/modules/accouting/repository"
 	usecaseAcct "absensi_api/modules/accouting/usecase"
 
+	"github.com/gofiber/fiber/v2/middleware/session"
 	"github.com/joho/godotenv"
 )
 
@@ -66,8 +67,8 @@ func RunApplication() {
 	}
 
 	db := config.InitMysqlDB()
+	store := session.New()
 
-	// NOTE REPOSITORY
 	repoUser := repositoryUser.NewUserRepository(db, logging)
 	repoVersion := repositoryVersion.NewVersionRepository(db)
 	repoDokter := repositoryDokter.NewDokterRepository(db)
@@ -116,6 +117,5 @@ func RunApplication() {
 		FilesHandler:     &fileHandler,
 	}
 
-	// ROUTING APP
-	service.RoutingFiberAndListen(logging)
+	service.RoutingFiberAndListen(logging, store)
 }
