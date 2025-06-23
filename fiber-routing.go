@@ -27,21 +27,21 @@ func (s *Service) RoutingFiberAndListen(Logging *logrus.Logger, Store *session.S
 
 	app.Use(logger.New())
 
-	// app.Static("/app/v1/files/jurnal/", "./files/jurnal/", fiber.Static{
-	// 	Compress:      true,
-	// 	ByteRange:     true,
-	// 	Browse:        true,
-	// 	CacheDuration: 10 * time.Second,
-	// 	MaxAge:        3600,
-	// })
+	app.Static("/app/v1/files/jurnal/", "./files/jurnal/", fiber.Static{
+		Compress:      true,
+		ByteRange:     true,
+		Browse:        true,
+		CacheDuration: 10 * time.Second,
+		MaxAge:        3600,
+	})
 
-	// app.Static("/app/v1/files/profil/", "./files/profil/", fiber.Static{
-	// 	Compress:      true,
-	// 	ByteRange:     true,
-	// 	Browse:        true,
-	// 	CacheDuration: 10 * time.Second,
-	// 	MaxAge:        3600,
-	// })
+	app.Static("/app/v1/files/profil/", "./files/profil/", fiber.Static{
+		Compress:      true,
+		ByteRange:     true,
+		Browse:        true,
+		CacheDuration: 10 * time.Second,
+		MaxAge:        3600,
+	})
 
 	app.Static("/app/v1/files/logo/", "./files/logo/", fiber.Static{
 		Compress:      true,
@@ -51,13 +51,13 @@ func (s *Service) RoutingFiberAndListen(Logging *logrus.Logger, Store *session.S
 		MaxAge:        3600,
 	})
 
-	// app.Static("/app/v1/files/app/", "./files/app/", fiber.Static{
-	// 	Compress:      true,
-	// 	ByteRange:     true,
-	// 	Browse:        true,
-	// 	CacheDuration: 10 * time.Second,
-	// 	MaxAge:        3600,
-	// })
+	app.Static("/app/v1/files/app/", "./files/app/", fiber.Static{
+		Compress:      true,
+		ByteRange:     true,
+		Browse:        true,
+		CacheDuration: 10 * time.Second,
+		MaxAge:        3600,
+	})
 
 	apiV1 := app.Group("/app/v1/")
 	apiV2 := app.Group("/app/v2/")
