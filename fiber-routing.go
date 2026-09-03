@@ -59,6 +59,14 @@ func (s *Service) RoutingFiberAndListen(Logging *logrus.Logger, Store *session.S
 		MaxAge:        3600,
 	})
 
+	app.Static("/app/v1/files/assets/", "./files/assets/", fiber.Static{
+		Compress:      true,
+		ByteRange:     true,
+		Browse:        true,
+		CacheDuration: 10 * time.Second,
+		MaxAge:        3600,
+	})
+
 	app.Static("/app/v1/files/app/", "./files/app/", fiber.Static{
 		Compress:      true,
 		ByteRange:     true,
@@ -75,6 +83,9 @@ func (s *Service) RoutingFiberAndListen(Logging *logrus.Logger, Store *session.S
 	apiV1.Post("upload-jurnal-test", s.FilesHandler.UploadJurnalTestFiberHandler)
 	apiV1.Post("upload-profil", s.FilesHandler.UploadPhotoProfileFiberHandler)
 	apiV1.Post("upload-logo", s.FilesHandler.UploadPhotoLogoFiberHandler)
+
+	// UPLOAD IMAGES UNTUK APLIKASI KANTIN //
+	apiV1.Post("upload-assets", s.FilesHandler.UploadAssetsFiberHandler)
 
 	// AUTH LOGIN USER LOGIN USER
 	apiV1.Post("sign-in", s.UserHandler.SignInNiWithDeviceUserFiberHandler)
