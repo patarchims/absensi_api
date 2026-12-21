@@ -3,10 +3,10 @@ package exception
 import (
 	"absensi_api/pkg/helper"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
-func ErrorHandler(ctx *fiber.Ctx, err error) error {
+func ErrorHandler(ctx fiber.Ctx, err error) error {
 
 	_, ok := err.(ValidationError)
 	if ok {

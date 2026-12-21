@@ -4,7 +4,7 @@ import (
 	"absensi_api/exception"
 
 	"github.com/goccy/go-json"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
 func NewFiberConfig() fiber.Config {
@@ -12,7 +12,6 @@ func NewFiberConfig() fiber.Config {
 		JSONEncoder:   json.Marshal,
 		JSONDecoder:   json.Unmarshal,
 		ErrorHandler:  exception.ErrorHandler,
-		Prefork:       true,
 		CaseSensitive: true,
 		StrictRouting: true,
 		ServerHeader:  "Fiber",

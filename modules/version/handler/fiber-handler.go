@@ -4,10 +4,10 @@ import (
 	"absensi_api/pkg/helper"
 	"net/http"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
-func (uh *VersionHandler) GetVersionFiberHandler(c *fiber.Ctx) error {
+func (uh *VersionHandler) GetVersionFiberHandler(c fiber.Ctx) error {
 
 	value, err := uh.VersionRepo.VersionAppRespository()
 

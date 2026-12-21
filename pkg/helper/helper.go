@@ -14,7 +14,7 @@ import (
 	"github.com/gin-contrib/multitemplate"
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"github.com/vonage/vonage-go-sdk"
 	"golang.org/x/crypto/bcrypt"
 	"gopkg.in/gomail.v2"
@@ -91,7 +91,7 @@ func GetUserIDByToken(c *gin.Context) (user string) {
 	return decodedString
 }
 
-func GetUserIDByTokenFiber(c *fiber.Ctx) (user string) {
+func GetUserIDByTokenFiber(c fiber.Ctx) (user string) {
 	userID := c.Locals("userID")
 	var decodedByte, _ = base64.StdEncoding.DecodeString(userID.(string))
 	var decodedString = string(decodedByte)

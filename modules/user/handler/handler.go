@@ -1905,7 +1905,7 @@ func (uh *UserHandler) UploadAvatar(c *gin.Context) {
 	}
 
 	// TEMPAT PENYIMPANAN GAMBAR
-	path := fmt.Sprintf("images/%d-%s", userID, file.Filename)
+	path := fmt.Sprintf("images/%s-%s", userID, file.Filename)
 
 	err = c.SaveUploadedFile(file, path)
 

@@ -4,10 +4,10 @@ import (
 	"absensi_api/pkg/helper"
 	"net/http"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
-func (a *ActHandler) GetLokasiCabangFiberHandler(c *fiber.Ctx) error {
+func (a *ActHandler) GetLokasiCabangFiberHandler(c fiber.Ctx) error {
 
 	list, err := a.AcctRepository.GetAllCabangRepository()
 
@@ -25,7 +25,7 @@ func (a *ActHandler) GetLokasiCabangFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-func (a *ActHandler) OnGetAllKodeCabangFiberHandler(c *fiber.Ctx) error {
+func (a *ActHandler) OnGetAllKodeCabangFiberHandler(c fiber.Ctx) error {
 	list, errs := a.AcctRepository.GetAllKodeCabRepository()
 
 	if errs != nil {

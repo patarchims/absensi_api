@@ -66,7 +66,7 @@ func SendMessageTelegram(method string, response helper.Response, request string
 
 	now := time.Now()
 	data, _ := json.Marshal(response)
-	var message = fmt.Sprintf(env.Getenv("API_TITLE") + "\n" + method + " [" + now.Format("2006-01-02") + "]\n==============================\n Client Req :" + request + "\n==============================\nServer Res :" + string(data) + "\n==============================\n\nReq Info:  \nHost: " + host + " \nIP: " + s.Query + "\nRegion: " + s.RegionName + "  \nCity: " + s.Country + "-" + s.City + " \nPlatform/Device:" + device)
+	var message = fmt.Sprint(env.Getenv("API_TITLE") + "\n" + method + " [" + now.Format("2006-01-02") + "]\n==============================\n Client Req :" + request + "\n==============================\nServer Res :" + string(data) + "\n==============================\n\nReq Info:  \nHost: " + host + " \nIP: " + s.Query + "\nRegion: " + s.RegionName + "  \nCity: " + s.Country + "-" + s.City + " \nPlatform/Device:" + device)
 	return message
 }
 
@@ -83,6 +83,6 @@ func SendMessageFailureTelegram(method string, response helper.FailureResponse, 
 
 	now := time.Now()
 	data, _ := json.Marshal(response)
-	var message = fmt.Sprintf(env.Getenv("API_TITLE") + "\n" + method + " [" + now.Format("2006-01-02") + "]\n==============================\n Client Req :" + request + "\n==============================\n Server Res :" + string(data) + "\n==============================\n\nReq Info: \nHost: " + host + "  \nIP: " + s.Query + "\nRegion: " + s.RegionName + "  \nCity: " + s.Country + "-" + s.City + " \nPlatform/Device:" + device)
+	var message = fmt.Sprint(env.Getenv("API_TITLE") + "\n" + method + " [" + now.Format("2006-01-02") + "]\n==============================\n Client Req :" + request + "\n==============================\n Server Res :" + string(data) + "\n==============================\n\nReq Info: \nHost: " + host + "  \nIP: " + s.Query + "\nRegion: " + s.RegionName + "  \nCity: " + s.Country + "-" + s.City + " \nPlatform/Device:" + device)
 	return message
 }

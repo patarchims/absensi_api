@@ -38,7 +38,7 @@ import (
 	repositoryAcct "absensi_api/modules/accouting/repository"
 	usecaseAcct "absensi_api/modules/accouting/usecase"
 
-	"github.com/gofiber/fiber/v2/middleware/session"
+	"github.com/gofiber/fiber/v3/middleware/session"
 	"github.com/joho/godotenv"
 )
 
@@ -67,7 +67,7 @@ func RunApplication() {
 	}
 
 	db := config.InitMysqlDB()
-	store := session.New()
+	store := session.NewStore()
 
 	repoUser := repositoryUser.NewUserRepository(db, logging)
 	repoVersion := repositoryVersion.NewVersionRepository(db)

@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"github.com/sirupsen/logrus"
 )
 
@@ -15,7 +15,7 @@ type FileHandler struct {
 	Logging *logrus.Logger
 }
 
-func (sh *FileHandler) UploadImageOdontogramFiberHandler(c *fiber.Ctx) error {
+func (sh *FileHandler) UploadImageOdontogramFiberHandler(c fiber.Ctx) error {
 	files, errs := c.FormFile("files")
 
 	if errs != nil {
@@ -57,7 +57,7 @@ func (sh *FileHandler) UploadImageOdontogramFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-func (sh *FileHandler) UploadJurnalFiberHandler(c *fiber.Ctx) error {
+func (sh *FileHandler) UploadJurnalFiberHandler(c fiber.Ctx) error {
 	files, errs := c.FormFile("files")
 
 	if errs != nil {
@@ -100,7 +100,7 @@ func (sh *FileHandler) UploadJurnalFiberHandler(c *fiber.Ctx) error {
 
 }
 
-func (sh *FileHandler) UploadJurnalTestFiberHandler(c *fiber.Ctx) error {
+func (sh *FileHandler) UploadJurnalTestFiberHandler(c fiber.Ctx) error {
 	files, errs := c.FormFile("files")
 
 	if errs != nil {
@@ -143,7 +143,7 @@ func (sh *FileHandler) UploadJurnalTestFiberHandler(c *fiber.Ctx) error {
 
 }
 
-func (sh *FileHandler) UploadPhotoProfileFiberHandler(c *fiber.Ctx) error {
+func (sh *FileHandler) UploadPhotoProfileFiberHandler(c fiber.Ctx) error {
 	files, errs := c.FormFile("files")
 
 	if errs != nil {
@@ -185,7 +185,7 @@ func (sh *FileHandler) UploadPhotoProfileFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-func (sh *FileHandler) UploadPhotoLogoFiberHandler(c *fiber.Ctx) error {
+func (sh *FileHandler) UploadPhotoLogoFiberHandler(c fiber.Ctx) error {
 	files, errs := c.FormFile("files")
 
 	if errs != nil {
@@ -227,7 +227,7 @@ func (sh *FileHandler) UploadPhotoLogoFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-func (sh *FileHandler) UploadAssetsFiberHandler(c *fiber.Ctx) error {
+func (sh *FileHandler) UploadAssetsFiberHandler(c fiber.Ctx) error {
 	files, errs := c.FormFile("files")
 
 	if errs != nil {
@@ -267,7 +267,7 @@ func (sh *FileHandler) UploadAssetsFiberHandler(c *fiber.Ctx) error {
 
 const imagePassword = "secure123"
 
-func (sh *FileHandler) OnGetFileJurnalHandler(c *fiber.Ctx) error {
+func (sh *FileHandler) OnGetFileJurnalHandler(c fiber.Ctx) error {
 	sh.Logging.Info("GET FILE JURNAL")
 	// password := c.Query("password")
 	// if password != imagePassword {

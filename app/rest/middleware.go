@@ -10,8 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
-	jwtMiddleware "github.com/gofiber/jwt/v2"
+	"errors"
+
+	"github.com/gofiber/fiber/v3"
 	"github.com/sirupsen/logrus"
 
 	"github.com/gin-gonic/gin"
@@ -308,7 +309,7 @@ func GenerateUserToken(idUser string) (map[string]string, error) {
 	}, nil
 }
 
-func jwtError(c *fiber.Ctx, err error) error {
+func jwtError(c fiber.Ctx, err error) error {
 	// Return status 401 and failed authentication error.
 	if err.Error() == "Missing or malformed JWT" {
 		response := helper.APIResponseFailure("Token Failed", http.StatusCreated)
@@ -320,7 +321,7 @@ func jwtError(c *fiber.Ctx, err error) error {
 	return c.Status(fiber.StatusCreated).JSON(helper.APIResponseFailure("Token invalid", http.StatusCreated))
 }
 
-func jwtSuccess(c *fiber.Ctx) error {
+func jwtSuccess(c fiber.Ctx) error {
 	authHeader := c.Get("Authorization")
 
 	if !strings.Contains(authHeader, "Bearer") {
@@ -364,19 +365,41 @@ func jwtSuccess(c *fiber.Ctx) error {
 	return c.Next()
 }
 
-func JWTProtected() func(*fiber.Ctx) error {
-	config := jwtMiddleware.Config{
-		SigningKey:     []byte(os.Getenv("JWT_SECRET_KEY")),
-		ErrorHandler:   jwtError,
-		SuccessHandler: jwtSuccess,
-	}
+func JWTProtected() fiber.Handler {
+	signingKey := []byte(os.Getenv("JWT_SECRET_KEY"))
 
-	return jwtMiddleware.New(config)
+	return func(c fiber.Ctx) error {
+		authHeader := c.Get("Authorization")
+
+		arrayToken := strings.Split(authHeader, " ")
+		if len(arrayToken) != 2 || arrayToken[0] != "Bearer" || arrayToken[1] == "" {
+			return jwtError(c, errors.New("Missing or malformed JWT"))
+		}
+
+		tokenString := arrayToken[1]
+
+		token, err := jwt.Parse(tokenString, func(t *jwt.Token) (interface{}, error) {
+			if t.Method.Alg() != "HS256" {
+				return nil, fmt.Errorf("Unexpected jwt signing method=%v", t.Header["alg"])
+			}
+			return signingKey, nil
+		})
+
+		if err != nil || !token.Valid {
+			if err == nil {
+				err = errors.New("Invalid or expired JWT")
+			}
+			return jwtError(c, err)
+		}
+
+		c.Locals("user", token)
+		return jwtSuccess(c)
+	}
 }
 
 func JWTVeifyHandler(Logging *logrus.Logger) fiber.Handler {
 
-	return func(c *fiber.Ctx) error {
+	return func(c fiber.Ctx) error {
 
 		var token = c.Get("x-token")
 

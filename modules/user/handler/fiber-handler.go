@@ -12,7 +12,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"github.com/sirupsen/logrus"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -20,9 +20,9 @@ import (
 /*
 ABSENSI MASUK
 */
-func (uh *UserHandler) AbsensiMasukFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) AbsensiMasukFiberHandler(c fiber.Ctx) error {
 	payload := new(dto.RequestAbsensiMasuk)
-	errs := c.BodyParser(&payload)
+	errs := c.Bind().Body(payload)
 
 	if errs != nil {
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
@@ -54,9 +54,9 @@ func (uh *UserHandler) AbsensiMasukFiberHandler(c *fiber.Ctx) error {
 	return c.JSON(response)
 }
 
-func (uh *UserHandler) SignInNiWithDeviceUserFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) SignInNiWithDeviceUserFiberHandler(c fiber.Ctx) error {
 	payload := new(dto.RequestLoginWithDevicesV2)
-	errs := c.BodyParser(&payload)
+	errs := c.Bind().Body(payload)
 
 	uh.Logging.Info(payload)
 
@@ -87,9 +87,9 @@ func (uh *UserHandler) SignInNiWithDeviceUserFiberHandler(c *fiber.Ctx) error {
 
 }
 
-func (uh *UserHandler) SignInByNikWithDevicesFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) SignInByNikWithDevicesFiberHandler(c fiber.Ctx) error {
 	payload := new(dto.RequesLoginWithDevices)
-	errs := c.BodyParser(&payload)
+	errs := c.Bind().Body(payload)
 
 	if errs != nil {
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
@@ -200,7 +200,7 @@ func (uh *UserHandler) SignInByNikWithDevicesFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-func (uh *UserHandler) UserSessionFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) UserSessionFiberHandler(c fiber.Ctx) error {
 	// GET USER ID DARI TOKEN
 	userID := helper.GetUserIDByTokenFiber(c)
 	user, err := uh.UserUseCase.UserSersionUsecase(userID)
@@ -217,7 +217,7 @@ func (uh *UserHandler) UserSessionFiberHandler(c *fiber.Ctx) error {
 }
 
 // LAST ABSENSI
-func (uh *UserHandler) LastAbsensiFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) LastAbsensiFiberHandler(c fiber.Ctx) error {
 	userID := c.Locals("userID").(string)
 
 	riwayat, err := uh.UserRepository.RiwayatAbsenWithLimitRepository(userID)
@@ -233,9 +233,9 @@ func (uh *UserHandler) LastAbsensiFiberHandler(c *fiber.Ctx) error {
 }
 
 // ABSENSI KELUAR
-func (uh *UserHandler) AbsensiKeluarFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) AbsensiKeluarFiberHandler(c fiber.Ctx) error {
 	payload := new(dto.RequestAbsensiKeluarV2)
-	errs := c.BodyParser(&payload)
+	errs := c.Bind().Body(payload)
 
 	if errs != nil {
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
@@ -268,9 +268,9 @@ func (uh *UserHandler) AbsensiKeluarFiberHandler(c *fiber.Ctx) error {
 	return c.JSON(response)
 }
 
-func (uh *UserHandler) SaveAreaAbsensiFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) SaveAreaAbsensiFiberHandler(c fiber.Ctx) error {
 	payload := new(dto.ReqSaveAreaAbsensiV2)
-	errs := c.BodyParser(&payload)
+	errs := c.Bind().Body(payload)
 
 	if errs != nil {
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
@@ -304,9 +304,9 @@ func (uh *UserHandler) SaveAreaAbsensiFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-func (uh *UserHandler) VerifikasiDataFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) VerifikasiDataFiberHandler(c fiber.Ctx) error {
 	payload := new(dto.ReqVerifikasiDataV2)
-	errs := c.BodyParser(&payload)
+	errs := c.Bind().Body(payload)
 
 	if errs != nil {
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
@@ -341,7 +341,7 @@ func (uh *UserHandler) VerifikasiDataFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-func (uh *UserHandler) ResendKodeOTPFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) ResendKodeOTPFiberHandler(c fiber.Ctx) error {
 	userID := helper.GetUserIDByTokenFiber(c)
 	// CARI DATA PADA TABEL OTP
 	user, err := uh.UserRepository.FindOTPByIDRepository(userID)
@@ -369,9 +369,9 @@ func (uh *UserHandler) ResendKodeOTPFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-func (uh *UserHandler) VerifyKodeOtpFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) VerifyKodeOtpFiberHandler(c fiber.Ctx) error {
 	payload := new(dto.ReqVerifyOTPV2)
-	errs := c.BodyParser(&payload)
+	errs := c.Bind().Body(payload)
 
 	uh.Logging.Info(payload)
 
@@ -410,9 +410,9 @@ func (uh *UserHandler) VerifyKodeOtpFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-func (uh *UserHandler) LupaPasswordFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) LupaPasswordFiberHandler(c fiber.Ctx) error {
 	payload := new(dto.RequestLupaPasswordV2)
-	errs := c.BodyParser(&payload)
+	errs := c.Bind().Body(payload)
 
 	if errs != nil {
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
@@ -488,9 +488,9 @@ func (uh *UserHandler) LupaPasswordFiberHandler(c *fiber.Ctx) error {
 	return c.JSON(response)
 }
 
-func (uh *UserHandler) CreateAccountUserFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) CreateAccountUserFiberHandler(c fiber.Ctx) error {
 	payload := new(dto.ReqCreateAccountUserV2)
-	errs := c.BodyParser(&payload)
+	errs := c.Bind().Body(payload)
 
 	if errs != nil {
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
@@ -526,7 +526,7 @@ func (uh *UserHandler) CreateAccountUserFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-func (uh *UserHandler) UploadAvatarFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) UploadAvatarFiberHandler(c fiber.Ctx) error {
 	file, err := c.FormFile("avatar")
 	if err != nil {
 		response := helper.APIResponseFailure("failed to upload avatar image", http.StatusCreated)
@@ -549,7 +549,7 @@ func (uh *UserHandler) UploadAvatarFiberHandler(c *fiber.Ctx) error {
 	}
 
 	// TEMPAT PENYIMPANAN GAMBAR
-	path := fmt.Sprintf("images/%d-%s", userID, file.Filename)
+	path := fmt.Sprintf("images/%s-%s", userID, file.Filename)
 
 	err = c.SaveFile(file, path)
 
@@ -571,9 +571,9 @@ func (uh *UserHandler) UploadAvatarFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-func (uh *UserHandler) RegisterFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) RegisterFiberHandler(c fiber.Ctx) error {
 	payload := new(dto.RequestRegiterUserV2)
-	errs := c.BodyParser(&payload)
+	errs := c.Bind().Body(payload)
 
 	if errs != nil {
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
@@ -654,9 +654,9 @@ func (uh *UserHandler) RegisterFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusCreated).JSON(response)
 }
 
-func (uh *UserHandler) VerifikasiOTPFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) VerifikasiOTPFiberHandler(c fiber.Ctx) error {
 	payload := new(dto.RequestOTPVerifikasi)
-	errs := c.BodyParser(&payload)
+	errs := c.Bind().Body(payload)
 
 	if errs != nil {
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
@@ -694,9 +694,9 @@ func (uh *UserHandler) VerifikasiOTPFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-func (uh *UserHandler) CreateAccountFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) CreateAccountFiberHandler(c fiber.Ctx) error {
 	payload := new(dto.RequestCreateAccountV2)
-	errs := c.BodyParser(&payload)
+	errs := c.Bind().Body(payload)
 
 	if errs != nil {
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
@@ -782,9 +782,9 @@ func (uh *UserHandler) CreateAccountFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-func (uh *UserHandler) UpdateUserFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) UpdateUserFiberHandler(c fiber.Ctx) error {
 	payload := new(dto.RequestUpdateProfil)
-	errs := c.BodyParser(&payload)
+	errs := c.Bind().Body(payload)
 
 	if errs != nil {
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
@@ -843,9 +843,9 @@ func (uh *UserHandler) UpdateUserFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusAccepted).JSON(response)
 }
 
-func (uh *UserHandler) RegisterFiberHandller(c *fiber.Ctx) error {
+func (uh *UserHandler) RegisterFiberHandller(c fiber.Ctx) error {
 	payload := new(dto.RequestRegiterUserV2)
-	errs := c.BodyParser(&payload)
+	errs := c.Bind().Body(payload)
 
 	if errs != nil {
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
@@ -913,7 +913,7 @@ func (uh *UserHandler) RegisterFiberHandller(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-func (uh *UserHandler) AlamatFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) AlamatFiberHandler(c fiber.Ctx) error {
 	userID := helper.GetUserIDByTokenFiber(c)
 
 	// GET DATA USER DARI TABLE USERS
@@ -937,9 +937,9 @@ func (uh *UserHandler) AlamatFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-func (uh *UserHandler) SimpanAlamatFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) SimpanAlamatFiberHandler(c fiber.Ctx) error {
 	payload := new(dto.RequestAlamatUserV2)
-	errs := c.BodyParser(&payload)
+	errs := c.Bind().Body(payload)
 
 	if errs != nil {
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
@@ -988,9 +988,9 @@ func (uh *UserHandler) SimpanAlamatFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-func (uh *UserHandler) ChangePasswordFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) ChangePasswordFiberHandler(c fiber.Ctx) error {
 	payload := new(dto.RequestUpdatePasswordV2)
-	errs := c.BodyParser(&payload)
+	errs := c.Bind().Body(payload)
 
 	if errs != nil {
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
@@ -1024,9 +1024,9 @@ func (uh *UserHandler) ChangePasswordFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-func (uh *UserHandler) CreateNewPasswordByNIKFiber(c *fiber.Ctx) error {
+func (uh *UserHandler) CreateNewPasswordByNIKFiber(c fiber.Ctx) error {
 	payload := new(dto.CreateNewPasswordByNIK)
-	errs := c.BodyParser(&payload)
+	errs := c.Bind().Body(payload)
 
 	if errs != nil {
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
@@ -1068,9 +1068,9 @@ func (uh *UserHandler) CreateNewPasswordByNIKFiber(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-func (uh *UserHandler) HistoryAbsenFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) HistoryAbsenFiberHandler(c fiber.Ctx) error {
 	payload := new(dto.RequestHistoryAbsensiV2)
-	errs := c.BodyParser(&payload)
+	errs := c.Bind().Body(payload)
 
 	if errs != nil {
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
@@ -1108,9 +1108,9 @@ func (uh *UserHandler) HistoryAbsenFiberHandler(c *fiber.Ctx) error {
 	}
 }
 
-func (uh *UserHandler) DeleteAlamatFiberHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) DeleteAlamatFiberHandler(c fiber.Ctx) error {
 	payload := new(dto.RequestDeleteAlamatV2)
-	errs := c.BodyParser(&payload)
+	errs := c.Bind().Body(payload)
 
 	if errs != nil {
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)
@@ -1160,9 +1160,9 @@ func (uh *UserHandler) DeleteAlamatFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-func (uh *UserHandler) HistoryAbsenUserHandler(c *fiber.Ctx) error {
+func (uh *UserHandler) HistoryAbsenUserHandler(c fiber.Ctx) error {
 	payload := new(dto.RequestHistoryAbsensiV2)
-	errs := c.BodyParser(&payload)
+	errs := c.Bind().Body(payload)
 
 	if errs != nil {
 		response := helper.APIResponseFailure("Data tidak lengkap", http.StatusCreated)

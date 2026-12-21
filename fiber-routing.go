@@ -7,12 +7,13 @@ import (
 	"os"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/cors"
-	"github.com/gofiber/fiber/v2/middleware/favicon"
-	"github.com/gofiber/fiber/v2/middleware/logger"
-	"github.com/gofiber/fiber/v2/middleware/recover"
-	"github.com/gofiber/fiber/v2/middleware/session"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/cors"
+	"github.com/gofiber/fiber/v3/middleware/favicon"
+	"github.com/gofiber/fiber/v3/middleware/logger"
+	"github.com/gofiber/fiber/v3/middleware/recover"
+	"github.com/gofiber/fiber/v3/middleware/session"
+	"github.com/gofiber/fiber/v3/middleware/static"
 	"github.com/sirupsen/logrus"
 )
 
@@ -27,53 +28,20 @@ func (s *Service) RoutingFiberAndListen(Logging *logrus.Logger, Store *session.S
 
 	app.Use(logger.New())
 
-	app.Static("/app/v1/files/jurnal/", "./files/jurnal/", fiber.Static{
+	staticConfig := static.Config{
 		Compress:      true,
 		ByteRange:     true,
 		Browse:        true,
 		CacheDuration: 10 * time.Second,
 		MaxAge:        3600,
-	})
+	}
 
-	app.Static("/app/v1/files/jurnal_test/", "./files/jurnal_test/", fiber.Static{
-		Compress:      true,
-		ByteRange:     true,
-		Browse:        true,
-		CacheDuration: 10 * time.Second,
-		MaxAge:        3600,
-	})
-
-	app.Static("/app/v1/files/profil/", "./files/profil/", fiber.Static{
-		Compress:      true,
-		ByteRange:     true,
-		Browse:        true,
-		CacheDuration: 10 * time.Second,
-		MaxAge:        3600,
-	})
-
-	app.Static("/app/v1/files/logo/", "./files/logo/", fiber.Static{
-		Compress:      true,
-		ByteRange:     true,
-		Browse:        true,
-		CacheDuration: 10 * time.Second,
-		MaxAge:        3600,
-	})
-
-	app.Static("/app/v1/files/assets/", "./files/assets/", fiber.Static{
-		Compress:      true,
-		ByteRange:     true,
-		Browse:        true,
-		CacheDuration: 10 * time.Second,
-		MaxAge:        3600,
-	})
-
-	app.Static("/app/v1/files/app/", "./files/app/", fiber.Static{
-		Compress:      true,
-		ByteRange:     true,
-		Browse:        true,
-		CacheDuration: 10 * time.Second,
-		MaxAge:        3600,
-	})
+	app.Use("/app/v1/files/jurnal", static.New("./files/jurnal/", staticConfig))
+	app.Use("/app/v1/files/jurnal_test", static.New("./files/jurnal_test/", staticConfig))
+	app.Use("/app/v1/files/profil", static.New("./files/profil/", staticConfig))
+	app.Use("/app/v1/files/logo", static.New("./files/logo/", staticConfig))
+	app.Use("/app/v1/files/assets", static.New("./files/assets/", staticConfig))
+	app.Use("/app/v1/files/app", static.New("./files/app/", staticConfig))
 
 	apiV1 := app.Group("/app/v1/")
 	apiV2 := app.Group("/app/v2/")
@@ -138,6 +106,6 @@ func (s *Service) RoutingFiberAndListen(Logging *logrus.Logger, Store *session.S
 	apiV1.Get("file-jurnal", s.FilesHandler.OnGetFileJurnalHandler)
 	// FiberRoutingFile(Logging, Store, apiV1, s)
 
-	err := app.Listen(os.Getenv("DEPLOY_PORT"))
+	err := app.Listen(os.Getenv("DEPLOY_PORT"), fiber.ListenConfig{EnablePrefork: true})
 	exception.PanicIfNeeded(err)
 }

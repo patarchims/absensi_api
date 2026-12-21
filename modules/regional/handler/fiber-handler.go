@@ -4,10 +4,10 @@ import (
 	"absensi_api/pkg/helper"
 	"net/http"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 )
 
-func (dh *RegionalHandler) GetAllProvinsiFiberHandler(c *fiber.Ctx) error {
+func (dh *RegionalHandler) GetAllProvinsiFiberHandler(c fiber.Ctx) error {
 
 	list, err := dh.RegionalRepo.GetAllProvinsiRepository()
 	if err != nil {
@@ -28,7 +28,7 @@ func (dh *RegionalHandler) GetAllProvinsiFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-func (dh *RegionalHandler) GetProvAndKabFiberHandler(c *fiber.Ctx) error {
+func (dh *RegionalHandler) GetProvAndKabFiberHandler(c fiber.Ctx) error {
 	namaProv := c.Params("namaProv")
 	list, errs := dh.RegionalRepo.GetProvAndKabRepository(namaProv)
 
@@ -49,7 +49,7 @@ func (dh *RegionalHandler) GetProvAndKabFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(response)
 }
 
-func (dh *RegionalHandler) GetKabAndKecFiberHandler(c *fiber.Ctx) error {
+func (dh *RegionalHandler) GetKabAndKecFiberHandler(c fiber.Ctx) error {
 	namaKab := c.Params("namaKab")
 	list, err := dh.RegionalRepo.GetKabAndKecRepository(namaKab)
 	if err != nil {
@@ -69,7 +69,7 @@ func (dh *RegionalHandler) GetKabAndKecFiberHandler(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusAccepted).JSON(response)
 }
 
-func (dh *RegionalHandler) GetKelurahanByKecFiberHandler(c *fiber.Ctx) error {
+func (dh *RegionalHandler) GetKelurahanByKecFiberHandler(c fiber.Ctx) error {
 	namaKec := c.Params("namaKec")
 	list, err := dh.RegionalRepo.GetKelurahanByKecRepository(namaKec)
 	if err != nil {
